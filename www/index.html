@@ -914,7 +914,7 @@
       [-1, 1].forEach((side) => {
         if (ti >= 78) return;
         const tx = px + (Math.random() - 0.5) * 2.2;
-        const tz = side * (6.9 + Math.random() * 5.2);
+        const tz = side * (7.8 + Math.random() * 6.0);
         const ty = getTerrainHeight(tx, tz);
         const s = 0.85 + Math.random() * 0.72;
         const rot = Math.random() * Math.PI;
@@ -995,13 +995,13 @@
 
     // ----- Golden Collectible Coins -----
     const coins = [];
-    const coinGeo = new THREE.CylinderGeometry(0.92, 0.92, 0.24, 20);
+    const coinGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.16, 18);
     coinGeo.rotateZ(Math.PI / 2);
     const coinMat = new THREE.MeshStandardMaterial({
       color: 0xfacc15, emissive: 0xb45309, emissiveIntensity: 0.5, metalness: 0.95, roughness: 0.16
     });
     const coinSpots = [
-      [22, 0], [38, 0], [54, 0], [72, 0], [92, 0], [108, 0],
+      [22, 0], [56, 0], [72, 0], [90, 0], [108, 0],
       [-22, 0], [-48, 0], [-74, 0], [-88, 30], [-88, 56],
       [Math.sin(-22*0.035)*18, -22], [Math.sin(-50*0.035)*18, -50],
       [Math.sin(-80*0.035)*18, -80], [beaconPos.x, beaconPos.z]
@@ -1227,15 +1227,15 @@
         baseTree.updateMatrixWorld(true);
         const tb = new THREE.Box3().setFromObject(baseTree);
         const ts = new THREE.Vector3(); tb.getSize(ts);
-        const tScale = 11.5 / Math.max(ts.y, 0.001);
+        const tScale = 8.5 / Math.max(ts.y, 0.001);
         baseTree.scale.setScalar(tScale);
         baseTree.position.y -= tb.min.y * tScale;
         baseTree.traverse((c) => { if (c.isMesh) { c.castShadow = false; c.receiveShadow = true; } });
-        for (let i = 0; i < 34; i++) {
+        for (let i = 0; i < 20; i++) {
           const clone = baseTree.clone(true);
           const side = i % 2 === 0 ? -1 : 1;
-          const tx = 16 + (i * 3.1) + (Math.random() - 0.5) * 2;
-          const tz = side * (6.2 + Math.random() * 6.5);
+          const tx = 16 + (i * 5.2) + (Math.random() - 0.5) * 2;
+          const tz = side * (12.0 + Math.random() * 8.5);
           clone.position.set(tx, getTerrainHeight(tx, tz) - 0.15, tz);
           clone.rotation.y = Math.random() * Math.PI * 2;
           const s = 0.8 + Math.random() * 0.55;
@@ -1367,18 +1367,7 @@
         console.log("Loaded real models/girl.glb!");
       }, undefined, () => {});
 
-      // 9d. Optional atmospheric 3D cloud mesh (models/cloud.glb) floating high in misty sky
-      gltfLoader.load("models/cloud.glb", (gltf) => {
-        const cloudBase = gltf.scene;
-        normalizeModel(cloudBase, 42.0);
-        [[30, 34, -28], [86, 38, 22], [-18, 36, -45]].forEach(([cx, cy, cz], i) => {
-          const cl = cloudBase.clone(true);
-          cl.position.set(cx, cy, cz);
-          cl.rotation.y = i * 1.4;
-          scene.add(cl);
-        });
-        console.log("Loaded real models/cloud.glb!");
-      }, undefined, () => {});
+      // cloud.glb disabled so the clean overcast misty sky panorama shines uninterrupted
 
       // 9e. Optional gravel road overlay patch (models/gravel_road.glb) near crossroads
       gltfLoader.load("models/gravel_road.glb", (gltf) => {
@@ -1784,8 +1773,8 @@
         camera.position.set(state.x - fwdX * 5.2 + rgtX * 1.0, hC + 2.05, state.z - fwdZ * 5.2 + rgtZ * 1.0);
         camera.lookAt(state.x + fwdX * 1.5, hC + 1.35, state.z + fwdZ * 1.5);
       } else if (state.camMode === 0) {
-        const dist = 4.9 + Math.min(1.2, Math.abs(state.speed) * 0.035);
-        camPos.set(state.x - fwdX * dist, hC + 1.98 + Math.max(0, pitch * 2), state.z - fwdZ * dist);
+        const dist = 5.4 + Math.min(1.2, Math.abs(state.speed) * 0.035);
+        camPos.set(state.x - fwdX * dist, hC + 2.35 + Math.max(0, pitch * 2), state.z - fwdZ * dist);
         camera.position.lerp(camPos, Math.min(1, dt * 7.5));
         camTarget.set(state.x + fwdX * 4.5, hC + 1.28, state.z + fwdZ * 4.5);
         camera.lookAt(camTarget);
