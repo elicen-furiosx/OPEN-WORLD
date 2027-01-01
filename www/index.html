@@ -1455,6 +1455,37 @@
         scene.add(nf);
         console.log("Loaded real models/night_forest.glb!");
       }, undefined, () => {});
+
+      // 16. Sculpted hero tree landmark (models/tree_gn.glb)
+      gltfLoader.load("models/tree_gn.glb", (gltf) => {
+        const tg = gltf.scene;
+        normalizeModel(tg, 11.0);
+        const tx = 165, tz = -22.0;
+        tg.position.set(tx, getTerrainHeight(tx, tz) - 0.2, tz);
+        tg.rotation.y = 0.8;
+        scene.add(tg);
+        console.log("Loaded real models/tree_gn.glb!");
+      }, undefined, () => {});
+
+      // 17. Meadow grass chunks patch (models/grass_chunks.glb)
+      gltfLoader.load("models/grass_chunks.glb", (gltf) => {
+        const gc = gltf.scene;
+        normalizeModel(gc, 18.0);
+        const gx = 145, gz = 18.0;
+        gc.position.set(gx, getTerrainHeight(gx, gz) - 0.1, gz);
+        scene.add(gc);
+        console.log("Loaded real models/grass_chunks.glb!");
+      }, undefined, () => {});
+
+      // 18. Mixed forest vegetation patch (models/veg_mix.glb)
+      gltfLoader.load("models/veg_mix.glb", (gltf) => {
+        const vm = gltf.scene;
+        normalizeModel(vm, 18.0);
+        const vx = 245, vz = 20.0;
+        vm.position.set(vx, getTerrainHeight(vx, vz) - 0.1, vz);
+        scene.add(vm);
+        console.log("Loaded real models/veg_mix.glb!");
+      }, undefined, () => {});
     }
 
     // ----- Light Misty Forest Drizzle (keeps overcast atmosphere alive!) -----
