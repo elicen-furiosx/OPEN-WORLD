@@ -1270,7 +1270,7 @@
       gltfLoader.load("models/camp.glb", (gltf) => {
         const camp = gltf.scene;
         normalizeModel(camp, 10.5);
-        const cx = 62, cz = 10.5;
+        const cx = 62, cz = 17.5;
         camp.position.set(cx, getTerrainHeight(cx, cz) - 0.1, cz);
         camp.rotation.y = -0.45;
         scene.add(camp);
@@ -1280,7 +1280,7 @@
       gltfLoader.load("models/house.glb", (gltf) => {
         const house = gltf.scene;
         normalizeModel(house, 13.0);
-        const hx = 88, hz = -12.5;
+        const hx = 88, hz = -21.0;
         house.position.set(hx, getTerrainHeight(hx, hz) - 0.1, hz);
         house.rotation.y = 0.35;
         scene.add(house);
@@ -1349,7 +1349,7 @@
       gltfLoader.load("models/guy.glb", (gltf) => {
         const guy = gltf.scene;
         normalizeModel(guy, 1.85);
-        const gx = 59.5, gz = 9.0;
+        const gx = 59.5, gz = 14.5;
         guy.position.set(gx, getTerrainHeight(gx, gz) - 0.02, gz);
         guy.rotation.y = -2.2;
         scene.add(guy);
@@ -1360,7 +1360,7 @@
       gltfLoader.load("models/girl.glb", (gltf) => {
         const girl = gltf.scene;
         normalizeModel(girl, 1.72);
-        const gx = 61.5, gz = 8.4;
+        const gx = 61.5, gz = 14.0;
         girl.position.set(gx, getTerrainHeight(gx, gz) - 0.02, gz);
         girl.rotation.y = -2.6;
         scene.add(girl);
