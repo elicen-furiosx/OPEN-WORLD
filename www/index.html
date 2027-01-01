@@ -1422,6 +1422,39 @@
         scene.add(f1);
         console.log("Loaded real models/f1.glb!");
       }, undefined, () => {});
+
+      // 13. Pine grove roadside vista (models/tree_road.glb)
+      gltfLoader.load("models/tree_road.glb", (gltf) => {
+        const tr = gltf.scene;
+        normalizeModel(tr, 28.0);
+        const tx = 205, tz = 24.0;
+        tr.position.set(tx, getTerrainHeight(tx, tz) - 0.2, tz);
+        tr.rotation.y = 0.0;
+        scene.add(tr);
+        console.log("Loaded real models/tree_road.glb!");
+      }, undefined, () => {});
+
+      // 14. Winter snow road overlook (models/snow_road.glb)
+      gltfLoader.load("models/snow_road.glb", (gltf) => {
+        const sr = gltf.scene;
+        normalizeModel(sr, 30.0);
+        const sx = 280, sz = -26.0;
+        sr.position.set(sx, getTerrainHeight(sx, sz) - 0.2, sz);
+        sr.rotation.y = 0.25;
+        scene.add(sr);
+        console.log("Loaded real models/snow_road.glb!");
+      }, undefined, () => {});
+
+      // 15. Night forest outpost (models/night_forest.glb)
+      gltfLoader.load("models/night_forest.glb", (gltf) => {
+        const nf = gltf.scene;
+        normalizeModel(nf, 30.0);
+        const nx = 325, nz = 26.0;
+        nf.position.set(nx, getTerrainHeight(nx, nz) - 0.2, nz);
+        nf.rotation.y = -0.3;
+        scene.add(nf);
+        console.log("Loaded real models/night_forest.glb!");
+      }, undefined, () => {});
     }
 
     // ----- Light Misty Forest Drizzle (keeps overcast atmosphere alive!) -----
