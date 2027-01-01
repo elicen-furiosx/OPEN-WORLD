@@ -1381,7 +1381,47 @@
         console.log("Loaded real models/gravel_road.glb!");
       }, undefined, () => {});
 
-      // forest_pack.glb disabled for smoother mobile WebView FPS
+      // Lightweight single forest_pack backdrop (already on GitHub, far off-road)
+      gltfLoader.load("models/forest_pack.glb", (gltf) => {
+        const fp = gltf.scene;
+        normalizeModel(fp, 24.0);
+        fp.position.set(148, getTerrainHeight(148, -28) - 0.2, -28);
+        fp.rotation.y = 0.6;
+        scene.add(fp);
+      }, undefined, () => {});
+
+      // 10. M725 Military 4x4 Ambulance (models/m725.glb) parked at roadside outpost
+      gltfLoader.load("models/m725.glb", (gltf) => {
+        const m725 = gltf.scene;
+        normalizeModel(m725, 5.4);
+        const mx = 128, mz = -11.5;
+        m725.position.set(mx, getTerrainHeight(mx, mz) - 0.05, mz);
+        m725.rotation.y = 0.4;
+        scene.add(m725);
+        console.log("Loaded real models/m725.glb!");
+      }, undefined, () => {});
+
+      // 11. SRT Viper GTS-R (models/viper.glb) parked at trail pullout
+      gltfLoader.load("models/viper.glb", (gltf) => {
+        const viper = gltf.scene;
+        normalizeModel(viper, 4.7);
+        const vx = 175, vz = 10.5;
+        viper.position.set(vx, getTerrainHeight(vx, vz) - 0.05, vz);
+        viper.rotation.y = -2.6;
+        scene.add(viper);
+        console.log("Loaded real models/viper.glb!");
+      }, undefined, () => {});
+
+      // 12. Apex F1 Car (models/f1.glb) parked at scenic turnout
+      gltfLoader.load("models/f1.glb", (gltf) => {
+        const f1 = gltf.scene;
+        normalizeModel(f1, 5.0);
+        const fx = 228, fz = -9.5;
+        f1.position.set(fx, getTerrainHeight(fx, fz) - 0.05, fz);
+        f1.rotation.y = 1.1;
+        scene.add(f1);
+        console.log("Loaded real models/f1.glb!");
+      }, undefined, () => {});
     }
 
     // ----- Light Misty Forest Drizzle (keeps overcast atmosphere alive!) -----
