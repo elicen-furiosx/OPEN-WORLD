@@ -1,0 +1,10 @@
+{
+  "name": "APEX OVERLAND 4x4",
+  "short_name": "Apex 4x4",
+  "description": "Open-world 4x4 off-road driving game by DEV AKHIL.",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0d1614",
+  "theme_color": "#0d1614"
+}

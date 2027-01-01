@@ -1,0 +1,13 @@
+; Engine configuration file for Godot 4.x
+config_version=5
+
+[application]
+config/name="APEX OVERLAND 4x4 - DEV AKHIL"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/handheld/orientation=4
+
+[rendering]
+renderer/rendering_method="mobile"
