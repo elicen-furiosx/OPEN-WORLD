@@ -1,0 +1,226 @@
+/* APEX OVERLAND 4x4 — Modular Stylesheet (DEV AKHIL) */
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  background: #0d1614;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  touch-action: none;
+  color: #f8fafc;
+}
+#game-wrap { position: relative; width: 100vw; height: 100dvh; overflow: hidden; }
+#game-canvas { display: block; width: 100%; height: 100%; }
+
+/* Subtle cinematic vignette */
+.vignette {
+  position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: radial-gradient(ellipse at 50% 48%, transparent 56%, rgba(4, 10, 8, 0.42) 100%);
+}
+
+/* Rotate device hint (portrait only) */
+#rotate-hint {
+  position: absolute; inset: 0; z-index: 60;
+  background: rgba(8, 14, 12, 0.95);
+  display: none; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; text-align: center; padding: 24px;
+}
+#rotate-hint .icon { font-size: 46px; animation: tiltPhone 1.8s ease-in-out infinite; }
+#rotate-hint p { font-size: 14px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #e2e8f0; }
+@keyframes tiltPhone {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-90deg); }
+}
+@media (orientation: portrait) and (max-width: 720px) {
+  #rotate-hint { display: flex; }
+}
+
+/* Start Screen */
+#start-overlay {
+  position: absolute; inset: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: flex-start;
+  padding-left: clamp(22px, 5vw, 60px);
+  background: linear-gradient(90deg, rgba(6, 14, 10, 0.80) 0%, rgba(6, 14, 10, 0.30) 44%, rgba(6, 14, 10, 0.0) 100%);
+  transition: opacity 0.35s ease;
+}
+#start-overlay.hidden { opacity: 0; pointer-events: none; }
+.hero-card { display: flex; flex-direction: column; gap: 10px; max-width: 340px; }
+.badge {
+  display: inline-flex; width: fit-content; align-items: center; gap: 6px;
+  padding: 4px 11px; border-radius: 999px;
+  font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+  background: rgba(255, 106, 0, 0.22); border: 1px solid rgba(255, 122, 24, 0.65); color: #fed7aa;
+}
+.hero-title {
+  font-size: clamp(28px, 4.8vw, 44px); font-weight: 900; line-height: 0.98; letter-spacing: -0.02em;
+  text-shadow: 0 4px 24px rgba(0,0,0,0.75);
+}
+.hero-title span { color: #ff7a18; }
+.hero-sub { font-size: 12px; font-weight: 600; color: #d1fae5; letter-spacing: 0.05em; text-shadow: 0 2px 10px rgba(0,0,0,0.7); }
+#play-btn {
+  margin-top: 8px; width: fit-content;
+  padding: 13px 40px; border-radius: 999px; border: none;
+  background: linear-gradient(135deg, #ff7a18, #c2410c);
+  color: #fff; font-size: 15px; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase;
+  box-shadow: 0 10px 30px rgba(234, 88, 12, 0.50); cursor: pointer;
+}
+#play-btn:active { transform: scale(0.95); }
+
+/* Minimal Landscape HUD */
+#hud { position: absolute; inset: 0; pointer-events: none; z-index: 15; transition: opacity 0.25s ease; }
+#hud.hidden { opacity: 0; }
+
+/* Top-left Minimap */
+.minimap-wrap {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+#minimap {
+  width: 104px; height: 104px; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.72);
+  background: rgba(10, 14, 22, 0.78);
+  box-shadow: 0 8px 26px rgba(0,0,0,0.55);
+}
+.mm-n {
+  position: absolute; top: 3px; left: 50%; transform: translateX(-50%);
+  font-size: 9px; font-weight: 900; color: #f8fafc;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.9); pointer-events: none;
+}
+#top-banner {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 7px;
+  padding: 6px 16px; border-radius: 999px;
+  background: rgba(14, 18, 28, 0.78);
+  border: 1px solid rgba(255,255,255,0.28);
+  font-size: 11px; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase;
+  color: #f8fafc; box-shadow: 0 6px 20px rgba(0,0,0,0.48);
+  backdrop-filter: blur(8px); white-space: nowrap; pointer-events: none;
+}
+.hud-pill-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 34px; padding: 0 12px; border-radius: 999px;
+  border: 1px solid rgba(255,255,255,0.34);
+  background: rgba(12, 16, 26, 0.76); color: #f8fafc;
+  font-size: 10px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
+  cursor: pointer; backdrop-filter: blur(8px); white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.42);
+}
+.hud-pill-btn.lights-on {
+  border-color: rgba(250, 204, 21, 0.75);
+  color: #fef08a;
+}
+.hud-pill-btn:active { transform: scale(0.94); }
+#zone-label {
+  font-size: 9px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+  padding: 2px 9px; border-radius: 999px;
+  background: rgba(8, 16, 12, 0.72); border: 1px solid rgba(255,255,255,0.25); color: #f1f5f9;
+}
+
+/* Top-right Coins + Icons */
+.top-right {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  display: flex; align-items: center; gap: 8px; pointer-events: auto;
+}
+.coin-pill {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px; border-radius: 999px;
+  background: rgba(8, 16, 12, 0.68); border: 1px solid rgba(250, 204, 21, 0.6);
+  font-size: 14px; font-weight: 900; color: #fde047; font-variant-numeric: tabular-nums;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.38);
+}
+.coin-dot {
+  width: 15px; height: 15px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fef08a, #eab308 58%, #92400e);
+  border: 1.5px solid #fef9c3;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.6);
+}
+.icon-btn {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid rgba(255,255,255,0.32);
+  background: rgba(8, 16, 12, 0.64); color: #fff;
+  font-size: 14px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; backdrop-filter: blur(6px);
+}
+.icon-btn:active { transform: scale(0.9); }
+
+/* Bottom-left: Gear + Brake + Gas */
+.controls-left {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex; align-items: flex-end; gap: 10px; pointer-events: auto;
+}
+.gear-box {
+  display: flex; flex-direction: column; gap: 3px;
+  padding: 4px; border-radius: 12px;
+  background: rgba(8, 14, 18, 0.76); border: 1px solid rgba(255,255,255,0.26);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+}
+.gear-btn {
+  width: 30px; height: 22px; border-radius: 6px; border: none;
+  background: transparent; color: #94a3b8; font-size: 11px; font-weight: 900;
+  cursor: pointer;
+}
+.gear-btn.active { background: #ff7a18; color: #0f172a; box-shadow: 0 0 10px rgba(255, 122, 24, 0.75); }
+.gear-btn.rev.active { background: #ef4444; color: #fff; box-shadow: 0 0 10px rgba(239, 68, 68, 0.75); }
+
+.pedals { display: flex; align-items: flex-end; gap: 10px; }
+.pedal {
+  border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+  padding-bottom: 8px; font-size: 9px; font-weight: 900; letter-spacing: 0.1em;
+  border: 1.5px solid rgba(255,255,255,0.34); cursor: pointer; touch-action: none;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.45);
+  transition: transform 0.06s ease, filter 0.06s ease;
+}
+.pedal.active, .pedal:active { transform: translateY(3px) scale(0.96); filter: brightness(1.22); }
+#btn-brake {
+  width: 58px; height: 68px;
+  background: repeating-linear-gradient(0deg, rgba(239,68,68,0.42) 0 6px, rgba(15,23,42,0.82) 6px 12px);
+  border-color: rgba(248, 113, 113, 0.72); color: #fecaca;
+}
+#btn-gas {
+  width: 54px; height: 92px;
+  background: repeating-linear-gradient(0deg, rgba(16,185,129,0.40) 0 6px, rgba(15,23,42,0.82) 6px 12px);
+  border-color: rgba(52, 211, 153, 0.72); color: #a7f3d0;
+}
+
+/* Center Glowing Analog Speedometer (1000196345.jpg) */
+.speedo-wrap {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: max(8px, env(safe-area-inset-bottom));
+  width: 112px; height: 112px; border-radius: 50%;
+  background: radial-gradient(circle, #030508 64%, #151d28 100%);
+  border: 1.5px solid rgba(255,255,255,0.32);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+  display: flex; align-items: center; justify-content: center;
+}
+#speedo-canvas { width: 112px; height: 112px; display: block; }
+
+/* Right-side Carbon Steering Wheel (1000196336.jpg) */
+.wheel-wrap {
+  position: absolute;
+  right: max(14px, env(safe-area-inset-right));
+  bottom: max(10px, env(safe-area-inset-bottom));
+  width: 136px; height: 136px; pointer-events: auto; touch-action: none;
+  display: flex; align-items: center; justify-content: center;
+}
+#steer-wheel {
+  width: 132px; height: 132px; border-radius: 50%;
+  cursor: grab; will-change: transform;
+  filter: drop-shadow(0 10px 22px rgba(0,0,0,0.65));
+}
+#steer-wheel:active { cursor: grabbing; }
+#steer-wheel svg { width: 100%; height: 100%; display: block; }
+
+@media (max-height: 440px) {
+  #minimap { width: 86px; height: 86px; }
+  .speedo-wrap, #speedo-canvas { width: 92px; height: 92px; }
+  .wheel-wrap { width: 118px; height: 118px; }
+  #steer-wheel { width: 114px; height: 114px; }
+  #btn-gas { height: 78px; width: 48px; }
+  #btn-brake { height: 58px; width: 52px; }
+}

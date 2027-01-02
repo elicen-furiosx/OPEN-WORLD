@@ -1,0 +1,216 @@
+// APEX OVERLAND 4x4 — Fixed-Timestep Physics, Animations, Camera & Render Loop
+// ----- Main Loop -----
+const clock = new THREE.Clock();
+const camPos = new THREE.Vector3(), camTarget = new THREE.Vector3();
+const FIXED_DT = 1 / 60;
+let accum = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const rawDt = Math.min(clock.getDelta(), 0.05);
+  accum = Math.min(accum + rawDt, FIXED_DT * 3);
+  const dt = FIXED_DT;
+  const t = clock.elapsedTime;
+  if (accum < FIXED_DT) { renderer.render(scene, camera); return; }
+  accum -= FIXED_DT;
+  const gasOn = state.gas || keys.KeyW || keys.ArrowUp;
+  const brakeOn = state.brake || keys.KeyS || keys.ArrowDown;
+
+  if (!draggingWheel) {
+    let kb = 0;
+    if (keys.KeyA || keys.ArrowLeft) kb -= 1;
+    if (keys.KeyD || keys.ArrowRight) kb += 1;
+    state.steerInput = kb !== 0 ? state.steerInput + (kb - state.steerInput) * Math.min(1, dt * 8) : state.steerInput * Math.pow(0.06, dt);
+    state.wheelAngleDeg = Math.max(-90, Math.min(90, state.steerInput * 90));
+    wheelEl.style.transform = `rotate(${state.wheelAngleDeg}deg)`;
+  }
+
+  if (state.started) {
+    const spec = GEAR_SPECS[String(state.gear)], maxMs = spec.maxKmh / 3.6;
+    if (gasOn && state.gear !== 0) {
+      const dir = state.gear > 0 ? 1 : -1;
+      state.speed += dir * spec.accel * dt;
+      if (dir > 0 && state.speed > maxMs) state.speed = maxMs;
+      if (dir < 0 && state.speed < -maxMs) state.speed = -maxMs;
+    } else {
+      state.speed *= Math.pow(0.46, dt);
+      if (Math.abs(state.speed) < 0.08) state.speed = 0;
+    }
+    if (brakeOn) {
+      const d = 22 * dt;
+      state.speed = Math.abs(state.speed) <= d ? 0 : state.speed - Math.sign(state.speed) * d;
+    }
+    tailLightMats.forEach((m) => { m.emissiveIntensity = brakeOn ? 2.2 : 0.0; });
+
+    const sf = Math.min(1, Math.abs(state.speed) / 4.2);
+    state.heading -= state.steerInput * 1.65 * sf * (state.speed >= 0 ? 1 : -1) * dt;
+    const lim = HALF_WORLD - 22;
+    state.x = Math.max(-lim, Math.min(lim, state.x - Math.sin(state.heading) * state.speed * dt));
+    state.z = Math.max(-lim, Math.min(lim, state.z - Math.cos(state.heading) * state.speed * dt));
+
+    for (let i = 0; i < obstacles.length; i++) {
+      const ob = obstacles[i], dx = state.x - ob.x, dz = state.z - ob.z, mr = ob.r + 1.35, d2 = dx*dx + dz*dz;
+      if (d2 < mr*mr && d2 > 0.001) {
+        const d = Math.sqrt(d2), push = mr - d;
+        state.x += (dx/d)*push; state.z += (dz/d)*push;
+        if (Math.abs(state.speed) > 3.5) spawnSparkBurst(state.x, getTerrainHeight(state.x, state.z), state.z);
+        state.speed *= -0.25; state.suspBounce = 0.25;
+      }
+    }
+
+    for (const c of coins) {
+      if (c.taken) continue;
+      c.mesh.rotation.y += dt * 2.5;
+      const dx = state.x - c.x, dz = state.z - c.z;
+      if (dx*dx + dz*dz < 9.0) {
+        c.taken = true; c.mesh.visible = false; state.coins += 1;
+        document.getElementById("coin-count").textContent = String(state.coins);
+        playChime();
+      }
+    }
+
+    const spinDelta = (state.speed / 0.44) * dt;
+    ["fl", "fr", "rl", "rr"].forEach((k) => {
+      const w = wheelPivots[k]; if (!w) return;
+      w.spin.rotation.x -= spinDelta;
+      if (k === "fl" || k === "fr") w.pivot.rotation.y = -state.steerInput * 0.48;
+    });
+
+    state.dustTimer += dt;
+    if (Math.abs(state.speed) > 3.2 && state.dustTimer > 0.05) {
+      state.dustTimer = 0;
+      const zone = getCurrentZone(state.x, state.z);
+      if (zone !== "CITY") {
+        const col = zone === "MOUNTAINS" ? 0xb4bec7 : 0xa38258;
+        const gy = getTerrainHeight(state.x, state.z);
+        const bx = state.x + Math.sin(state.heading) * 1.95, bz = state.z + Math.cos(state.heading) * 1.95;
+        spawnDust(bx + Math.cos(state.heading)*0.85, gy, bz - Math.sin(state.heading)*0.85, col, Math.abs(state.speed));
+        spawnDust(bx - Math.cos(state.heading)*0.85, gy, bz + Math.sin(state.heading)*0.85, col, Math.abs(state.speed));
+      }
+    }
+
+    if (engineOsc && engineFilter && !audioMuted) {
+      const kmh = Math.abs(state.speed * 3.6);
+      const ratio = spec.maxKmh > 0 ? Math.min(1, kmh / spec.maxKmh) : 0;
+      engineOsc.frequency.setTargetAtTime(42 + ratio * 118 + (gasOn ? 18 : 0), audioCtx.currentTime, 0.08);
+      engineFilter.frequency.setTargetAtTime(180 + ratio * 460 + (gasOn ? 140 : 0), audioCtx.currentTime, 0.08);
+    }
+  }
+
+  const fwdX = -Math.sin(state.heading), fwdZ = -Math.cos(state.heading);
+  const rgtX = Math.cos(state.heading), rgtZ = -Math.sin(state.heading);
+  const hC = getTerrainHeight(state.x, state.z);
+  const pitch = Math.atan2(getTerrainHeight(state.x + fwdX*1.4, state.z + fwdZ*1.4) - getTerrainHeight(state.x - fwdX*1.3, state.z - fwdZ*1.3), 2.7);
+  const roll = Math.atan2(getTerrainHeight(state.x - rgtX*0.9, state.z - rgtZ*0.9) - getTerrainHeight(state.x + rgtX*0.9, state.z + rgtZ*0.9), 1.8) + state.steerInput * Math.min(0.08, Math.abs(state.speed)*0.004);
+  state.suspBounce *= Math.pow(0.04, dt);
+
+  carRoot.position.set(state.x, hC, state.z);
+  carRoot.rotation.y = state.heading;
+  carBodyTilt.rotation.x += (pitch - carBodyTilt.rotation.x) * Math.min(1, dt * 8);
+  carBodyTilt.rotation.z += (roll - carBodyTilt.rotation.z) * Math.min(1, dt * 8);
+  carBodyTilt.position.y = Math.sin(t * 14) * Math.min(0.03, Math.abs(state.speed)*0.002) + state.suspBounce * 0.15;
+
+  for (const p of dustMeshes) {
+    if (p.life <= 0) continue;
+    p.life -= dt;
+    if (p.life <= 0) { p.mesh.visible = false; continue; }
+    p.mesh.position.x += p.vx * dt; p.mesh.position.y += p.vy * dt; p.mesh.position.z += p.vz * dt;
+    p.mesh.scale.x += dt * 2.1; p.mesh.scale.y += dt * 1.65;
+    p.mesh.material.opacity = (p.life / p.maxLife) * 0.48;
+  }
+  for (const sp of sparkMeshes) {
+    if (sp.life <= 0) continue;
+    sp.life -= dt;
+    if (sp.life <= 0) { sp.mesh.visible = false; continue; }
+    sp.vy -= 14 * dt;
+    sp.mesh.position.x += sp.vx * dt; sp.mesh.position.y += sp.vy * dt; sp.mesh.position.z += sp.vz * dt;
+    sp.mesh.material.opacity = sp.life / sp.maxLife;
+  }
+  if (state.started) {
+    exhaustTimer += dt;
+    const rate = gasOn ? 0.08 : 0.22;
+    if (exhaustTimer > rate) {
+      exhaustTimer = 0;
+      const ex = state.x + Math.sin(state.heading) * 2.15 + Math.cos(state.heading) * 0.52;
+      const ez = state.z + Math.cos(state.heading) * 2.15 - Math.sin(state.heading) * 0.52;
+      spawnDust(ex, getTerrainHeight(ex, ez) + 0.35, ez, 0x3b424c, gasOn ? 6 : 2);
+    }
+  }
+
+  // Keep soft misty drizzle centered around vehicle
+  rainPoints.position.set(state.x, hC, state.z);
+  const rp = rainPoints.geometry.attributes.position;
+  for (let i = 0; i < RAIN_COUNT; i++) {
+    let ry = rp.getY(i) - dt * 13.5;
+    if (ry < 0) ry = 14;
+    rp.setY(i, ry);
+  }
+  rp.needsUpdate = true;
+
+  // Update GLB embedded animations & procedural walkers (guy, girl, deer, wheel)
+  for (let i = 0; i < animMixers.length; i++) animMixers[i].update(dt);
+  for (let i = 0; i < walkers.length; i++) {
+    const w = walkers[i];
+    if (w.type === "walk") {
+      w.obj.position.x += w.dir * w.speed * dt;
+      if (w.obj.position.x > w.x1) { w.obj.position.x = w.x1; w.dir = -1; }
+      if (w.obj.position.x < w.x0) { w.obj.position.x = w.x0; w.dir = 1; }
+      const bob = Math.abs(Math.sin(t * 7.2 + w.phase)) * 0.08;
+      w.obj.position.y = getTerrainHeight(w.obj.position.x, w.z0) - 0.02 + bob;
+      const targetRot = w.dir > 0 ? w.rotOffset : -w.rotOffset;
+      w.obj.rotation.y += (targetRot - w.obj.rotation.y) * Math.min(1, dt * 6);
+      w.obj.rotation.z = Math.sin(t * 7.2 + w.phase) * 0.04;
+    } else if (w.type === "idle") {
+      w.obj.position.y = w.baseY + Math.sin(t * 2.2 + w.phase) * 0.04;
+      w.obj.rotation.y = w.rot0 + Math.sin(t * 0.65 + w.phase) * 0.16;
+    } else if (w.type === "spin") {
+      w.obj.rotation.y += dt * w.speed;
+    }
+  }
+
+  sunLight.position.set(state.x + 100, hC + 82, state.z - 50);
+  sunLight.target.position.set(state.x, hC, state.z);
+  sunLight.target.updateMatrixWorld();
+
+  if (!state.started) {
+    // Hero rear 3/4 view matching 1000196332.png right on the lush jungle dirt trail!
+    camera.position.set(state.x - fwdX * 5.2 + rgtX * 1.0, hC + 2.05, state.z - fwdZ * 5.2 + rgtZ * 1.0);
+    camera.lookAt(state.x + fwdX * 1.5, hC + 1.35, state.z + fwdZ * 1.5);
+  } else if (state.camMode === 0) {
+    // Exterior Close Chase — big bold vehicle view
+    const dist = 4.15 + Math.min(0.65, Math.abs(state.speed) * 0.015);
+    camPos.set(state.x - fwdX * dist, hC + 1.85 + Math.max(0, pitch * 1.4), state.z - fwdZ * dist);
+    camera.position.lerp(camPos, Math.min(1, dt * 8.5));
+    camTarget.set(state.x + fwdX * 3.6, hC + 1.15, state.z + fwdZ * 3.6);
+    camera.lookAt(camTarget);
+  } else if (state.camMode === 1) {
+    // Interior / Driver Cockpit view
+    camera.position.set(state.x + fwdX * 0.35 - rgtX * 0.32, hC + 1.48, state.z + fwdZ * 0.35 - rgtZ * 0.32);
+    camera.lookAt(state.x + fwdX * 20, hC + 1.28 + pitch * 7, state.z + fwdZ * 20);
+  } else if (state.camMode === 2) {
+    // Left Front Tire Cam
+    camera.position.set(state.x - fwdX * 0.55 - rgtX * 2.15, hC + 0.72, state.z - fwdZ * 0.55 - rgtZ * 2.15);
+    camera.lookAt(state.x + fwdX * 2.6 - rgtX * 0.85, hC + 0.52, state.z + fwdZ * 2.6 - rgtZ * 0.85);
+  } else {
+    // Right Front Tire Cam
+    camera.position.set(state.x - fwdX * 0.55 + rgtX * 2.15, hC + 0.72, state.z - fwdZ * 0.55 + rgtZ * 2.15);
+    camera.lookAt(state.x + fwdX * 2.6 + rgtX * 0.85, hC + 0.52, state.z + fwdZ * 2.6 + rgtZ * 0.85);
+  }
+
+  if (state.started) {
+    state.uiTimer = (state.uiTimer || 0) + dt;
+    if (state.uiTimer >= 0.08) {
+      state.uiTimer = 0;
+      drawSpeedometer(state.speed * 3.6, GEAR_SPECS[String(state.gear)].label);
+      drawMinimap();
+    }
+  }
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
