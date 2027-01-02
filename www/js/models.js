@@ -1,8 +1,11 @@
 // APEX OVERLAND 4x4 — External GLB Model Loader & NPC/Wildlife Animations
 // ----- Auto-Load Real External GLB Models from ./models/ (Termux / APK Kit) -----
+const animMixers = [];
+const walkers = [];
+let cockpitWheelMesh = null;
+let cockpitGearMesh = null;
+
 function loadExternalCarAndProps() {
-  const animMixers = [];
-  const walkers = [];
   const gltfLoader = new THREE.GLTFLoader();
 
   function normalizeModel(model, targetLength) {
@@ -319,23 +322,31 @@ function loadExternalCarAndProps() {
     console.log("Loaded real models/veg_mix.glb!");
   }, undefined, () => {});
 
-  // 19. Outpost display steering wheel (models/cockpit_wheel.glb)
+  // 19. Real downloaded steering wheel mounted INSIDE driver cockpit (models/cockpit_wheel.glb)
   gltfLoader.load("models/cockpit_wheel.glb", (gltf) => {
     const cw = gltf.scene;
-    normalizeModel(cw, 0.85);
-    const cx = 128, cz = -9.2;
-    cw.position.set(cx, getTerrainHeight(cx, cz) + 0.9, cz);
-    scene.add(cw);
-    walkers.push({ obj: cw, type: "spin", speed: 0.7 });
+    normalizeModel(cw, 0.36);
+    const wrap = new THREE.Group();
+    wrap.add(cw);
+    wrap.position.set(-0.32, 1.24, -0.78);
+    wrap.rotation.x = -0.35;
+    wrap.visible = false; // shown cleanly in CAM: INTERIOR
+    carBodyTilt.add(wrap);
+    cockpitWheelMesh = wrap;
+    console.log("Mounted real models/cockpit_wheel.glb inside cockpit!");
   }, undefined, () => {});
 
-  // 20. Outpost gear shifter prop (models/cockpit_gear.glb)
+  // 20. Real downloaded gear shifter mounted INSIDE center console (models/cockpit_gear.glb)
   gltfLoader.load("models/cockpit_gear.glb", (gltf) => {
     const cg = gltf.scene;
-    normalizeModel(cg, 0.75);
-    const cx = 129.5, cz = -9.2;
-    cg.position.set(cx, getTerrainHeight(cx, cz) + 0.65, cz);
-    scene.add(cg);
+    normalizeModel(cg, 0.26);
+    const wrap = new THREE.Group();
+    wrap.add(cg);
+    wrap.position.set(0.05, 1.00, -0.70);
+    wrap.visible = false; // shown cleanly in CAM: INTERIOR
+    carBodyTilt.add(wrap);
+    cockpitGearMesh = wrap;
+    console.log("Mounted real models/cockpit_gear.glb inside cockpit!");
   }, undefined, () => {});
 
   // 21. Camp prop (models/gun_deagle.glb) off-road near camp

@@ -39,7 +39,7 @@ window.addEventListener("keydown", (e) => {
   keys[e.code] = true;
   if (e.code === "KeyE" && state.gear < 4) setGear(state.gear + 1);
   if (e.code === "KeyQ" && state.gear > -1) setGear(state.gear - 1);
-  if (e.code === "KeyC") state.camMode = (state.camMode + 1) % 4;
+  if (e.code === "KeyC") { state.camMode = (state.camMode + 1) % 4; camBtnEl.textContent = "🎥 CAM: " + CAM_LABELS[state.camMode]; }
 });
 window.addEventListener("keyup", (e) => { keys[e.code] = false; });
 
@@ -100,6 +100,7 @@ document.getElementById("play-btn").addEventListener("click", () => {
   initAudio(); state.started = true;
   document.getElementById("start-overlay").classList.add("hidden");
   document.getElementById("hud").classList.remove("hidden");
+  try { drawSpeedometer(0, GEAR_SPECS[String(state.gear)].label); drawMinimap(); } catch (_) {}
   document.documentElement.requestFullscreen?.().catch(() => {});
   screen.orientation?.lock?.("landscape").catch(() => {});
 });

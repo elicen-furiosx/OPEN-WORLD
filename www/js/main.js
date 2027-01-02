@@ -184,9 +184,9 @@ function animate() {
     camTarget.set(state.x + fwdX * 3.6, hC + 1.15, state.z + fwdZ * 3.6);
     camera.lookAt(camTarget);
   } else if (state.camMode === 1) {
-    // Interior / Driver Cockpit view
-    camera.position.set(state.x + fwdX * 0.35 - rgtX * 0.32, hC + 1.48, state.z + fwdZ * 0.35 - rgtZ * 0.32);
-    camera.lookAt(state.x + fwdX * 20, hC + 1.28 + pitch * 7, state.z + fwdZ * 20);
+    // Interior / Driver Cockpit view with real downloaded wheel & gear shifter
+    camera.position.set(state.x + fwdX * 0.28 - rgtX * 0.32, hC + 1.48, state.z + fwdZ * 0.28 - rgtZ * 0.32);
+    camera.lookAt(state.x + fwdX * 20, hC + 1.26 + pitch * 7, state.z + fwdZ * 20);
   } else if (state.camMode === 2) {
     // Left Front Tire Cam
     camera.position.set(state.x - fwdX * 0.55 - rgtX * 2.15, hC + 0.72, state.z - fwdZ * 0.55 - rgtZ * 2.15);
@@ -195,6 +195,19 @@ function animate() {
     // Right Front Tire Cam
     camera.position.set(state.x - fwdX * 0.55 + rgtX * 2.15, hC + 0.72, state.z - fwdZ * 0.55 + rgtZ * 2.15);
     camera.lookAt(state.x + fwdX * 2.6 + rgtX * 0.85, hC + 0.52, state.z + fwdZ * 2.6 + rgtZ * 0.85);
+  }
+
+  const isInterior = state.started && state.camMode === 1;
+  for (let i = 0; i < headlightBeams.length; i++) {
+    headlightBeams[i].visible = lightsOn && !isInterior;
+  }
+  if (cockpitWheelMesh) {
+    cockpitWheelMesh.visible = isInterior;
+    if (isInterior) cockpitWheelMesh.rotation.z = -state.steerInput * 1.4;
+  }
+  if (cockpitGearMesh) {
+    cockpitGearMesh.visible = isInterior;
+    if (isInterior) cockpitGearMesh.rotation.x = -state.gear * 0.14;
   }
 
   if (state.started) {

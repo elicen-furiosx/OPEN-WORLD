@@ -33,8 +33,8 @@ const headlightBeams = [];
 let lightsOn = true;
 [-0.62, 0.62].forEach((lx) => {
   const cone = new THREE.Mesh(new THREE.ConeGeometry(1.7, 9.5, 10, 1, true), beamConeMat);
-  cone.rotation.x = Math.PI / 2;
-  cone.position.set(lx, 1.05, -6.9);
+  cone.rotation.x = Math.PI / 2 + 0.14;
+  cone.position.set(lx, 0.62, -7.2);
   carBodyTilt.add(cone);
   headlightBeams.push(cone);
 });
