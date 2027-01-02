@@ -47,7 +47,7 @@ function buildHDRSky() {
   pmrem.dispose();
 
   const skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(340, 32, 18),
+    new THREE.SphereGeometry(490, 32, 18),
     new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })
   );
   scene.add(skyDome);

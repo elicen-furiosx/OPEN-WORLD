@@ -1,6 +1,6 @@
 // APEX OVERLAND 4x4 — Multi-Biome Terrain, Wet Highway, Guardrails & World Props
 // ----- Open-World Multi-Biome Terrain -----
-const WORLD_SIZE = 440;
+const WORLD_SIZE = 960;
 const HALF_WORLD = WORLD_SIZE / 2;
 
 function smoothstep(e0, e1, x) {
@@ -54,18 +54,19 @@ function getTerrainHeight(x, z) {
   const jBump = fbm(x * 0.05, z * 0.05) * 1.2 * jungle;
   let h = base + ridge + jBump;
 
-  const onEW = Math.abs(z) < 7.2 && x > -105 && x < 120;
-  const onNorth = Math.abs(x - Math.sin(z * 0.035) * 18) < 6.5 && z < 10 && z > -135;
-  if (onEW) h *= 0.22;
-  else if (onNorth) h *= 0.85;
+  const onEW = Math.abs(z) < 8.5 && x > -120 && x < 410;
+  const onNorth = Math.abs(x - Math.sin(z * 0.035) * 18) < 7.0 && z < 10 && z > -180;
+  if (onEW) h *= 0.14;
+  else if (onNorth) h *= 0.72;
 
   const flat = Math.max(city, hub * 0.9);
   h = h * (1 - flat);
 
+  // Smooth rolling outer hills (NO ugly vertical box cliff wall!)
   const edge = Math.max(Math.abs(x), Math.abs(z));
-  if (edge > HALF_WORLD - 26) {
-    const rt = smoothstep(HALF_WORLD - 26, HALF_WORLD, edge);
-    h += rt * rt * 28;
+  if (edge > HALF_WORLD - 110) {
+    const rt = smoothstep(HALF_WORLD - 110, HALF_WORLD, edge);
+    h += rt * 14 * (0.5 + 0.5 * Math.sin(x * 0.025 + z * 0.02));
   }
   return h;
 }
@@ -471,3 +472,71 @@ const beacon = new THREE.Mesh(
 beacon.position.set(beaconPos.x, beaconY + 12, beaconPos.z);
 scene.add(beacon);
 
+
+// ----- Dense InstancedMesh Open-World Jungle (260 pines + 220 lush grass tufts, only 3 draw calls!) -----
+(function populateDenseJungle() {
+  const PINE_COUNT = 260;
+  const trunkGeo = new THREE.CylinderGeometry(0.22, 0.38, 4.4, 6);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2b20, roughness: 0.92 });
+  const crownGeo = new THREE.ConeGeometry(2.6, 8.2, 7);
+  const crownMat = new THREE.MeshStandardMaterial({ color: 0x1a3a22, roughness: 0.85 });
+
+  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, PINE_COUNT);
+  const crowns = new THREE.InstancedMesh(crownGeo, crownMat, PINE_COUNT);
+  const dummy = new THREE.Object3D();
+  let placed = 0;
+
+  for (let i = 0; i < 650 && placed < PINE_COUNT; i++) {
+    const tx = (Math.random() - 0.5) * (WORLD_SIZE - 120);
+    const tz = (Math.random() - 0.5) * (WORLD_SIZE - 120);
+    // Keep main highway, crossroad, and city flat center completely unobstructed!
+    if (Math.abs(tz) < 10.5 && tx > -125 && tx < 420) continue;
+    if (Math.hypot(tx + 88, tz - 46) < 48) continue;
+    if (Math.abs(tx - Math.sin(tz * 0.035) * 18) < 9 && tz < 10 && tz > -160) continue;
+    const ty = getTerrainHeight(tx, tz);
+    const sc = 0.78 + Math.random() * 1.15;
+    const ry = Math.random() * Math.PI * 2;
+
+    dummy.position.set(tx, ty + 2.0 * sc, tz);
+    dummy.rotation.set(0, ry, 0);
+    dummy.scale.set(sc, sc, sc);
+    dummy.updateMatrix();
+    trunks.setMatrixAt(placed, dummy.matrix);
+
+    dummy.position.set(tx, ty + 6.8 * sc, tz);
+    dummy.rotation.set(0, ry + 0.5, 0);
+    dummy.scale.set(sc, sc * (0.95 + Math.random() * 0.25), sc);
+    dummy.updateMatrix();
+    crowns.setMatrixAt(placed, dummy.matrix);
+    placed++;
+  }
+  trunks.count = placed;
+  crowns.count = placed;
+  trunks.instanceMatrix.needsUpdate = true;
+  crowns.instanceMatrix.needsUpdate = true;
+  scene.add(trunks);
+  scene.add(crowns);
+
+  const TUFT_COUNT = 220;
+  const tuftGeo = new THREE.ConeGeometry(0.95, 1.35, 5);
+  const tuftMat = new THREE.MeshStandardMaterial({ color: 0x2a5c2c, roughness: 0.9 });
+  const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, TUFT_COUNT);
+  let tp = 0;
+  for (let i = 0; i < 500 && tp < TUFT_COUNT; i++) {
+    const gx = (Math.random() - 0.5) * (WORLD_SIZE - 140);
+    const gz = (Math.random() - 0.5) * (WORLD_SIZE - 140);
+    if (Math.abs(gz) < 6.8 && gx > -120 && gx < 410) continue;
+    if (Math.hypot(gx + 88, gz - 46) < 42) continue;
+    const gy = getTerrainHeight(gx, gz);
+    const s = 0.65 + Math.random() * 0.95;
+    dummy.position.set(gx, gy + 0.45 * s, gz);
+    dummy.rotation.set(0, Math.random() * Math.PI, 0);
+    dummy.scale.set(s * 1.2, s * 0.8, s * 1.2);
+    dummy.updateMatrix();
+    tufts.setMatrixAt(tp, dummy.matrix);
+    tp++;
+  }
+  tufts.count = tp;
+  tufts.instanceMatrix.needsUpdate = true;
+  scene.add(tufts);
+})();

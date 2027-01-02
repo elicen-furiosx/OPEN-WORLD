@@ -177,11 +177,11 @@ function animate() {
     camera.position.set(state.x - fwdX * 5.2 + rgtX * 1.0, hC + 2.05, state.z - fwdZ * 5.2 + rgtZ * 1.0);
     camera.lookAt(state.x + fwdX * 1.5, hC + 1.35, state.z + fwdZ * 1.5);
   } else if (state.camMode === 0) {
-    // Exterior Close Chase — big bold vehicle view
-    const dist = 4.15 + Math.min(0.65, Math.abs(state.speed) * 0.015);
-    camPos.set(state.x - fwdX * dist, hC + 1.85 + Math.max(0, pitch * 1.4), state.z - fwdZ * dist);
-    camera.position.lerp(camPos, Math.min(1, dt * 8.5));
-    camTarget.set(state.x + fwdX * 3.6, hC + 1.15, state.z + fwdZ * 3.6);
+    // Bold Close Square Rear Chase matching 1000196484.jpg
+    const dist = 3.95 + Math.min(0.55, Math.abs(state.speed) * 0.012);
+    camPos.set(state.x - fwdX * dist, hC + 1.62 + Math.max(0, pitch * 1.2), state.z - fwdZ * dist);
+    camera.position.lerp(camPos, Math.min(1, dt * 9.0));
+    camTarget.set(state.x + fwdX * 4.5, hC + 1.18, state.z + fwdZ * 4.5);
     camera.lookAt(camTarget);
   } else if (state.camMode === 1) {
     // Interior / Driver Cockpit view with real downloaded wheel & gear shifter
@@ -201,13 +201,21 @@ function animate() {
   for (let i = 0; i < headlightBeams.length; i++) {
     headlightBeams[i].visible = lightsOn && !isInterior;
   }
-  if (cockpitWheelMesh) {
-    cockpitWheelMesh.visible = isInterior;
-    if (isInterior) cockpitWheelMesh.rotation.z = -state.steerInput * 1.4;
-  }
-  if (cockpitGearMesh) {
-    cockpitGearMesh.visible = isInterior;
-    if (isInterior) cockpitGearMesh.rotation.x = -state.gear * 0.14;
+  const cockpitEl = document.getElementById("cockpit-overlay");
+  if (cockpitEl) cockpitEl.classList.toggle("hidden", !isInterior);
+  // Hide crude 3D box dash when sleek transparent cockpit overlay is active
+  if (typeof interiorDash !== "undefined") interiorDash.visible = false;
+  if (cockpitWheelMesh) cockpitWheelMesh.visible = false;
+  if (cockpitGearMesh) cockpitGearMesh.visible = false;
+  if (isInterior) {
+    const cwSvg = document.getElementById("cockpit-wheel-svg");
+    if (cwSvg) cwSvg.setAttribute("transform", `translate(404, 596) rotate(${state.steerInput * 82})`);
+    const shSvg = document.getElementById("cockpit-shifter-svg");
+    if (shSvg) shSvg.setAttribute("transform", `translate(720, ${668 - state.gear * 6})`);
+    const dSpd = document.getElementById("dash-speed-txt");
+    if (dSpd) dSpd.textContent = String(Math.round(Math.abs(state.speed * 3.6)));
+    const dGr = document.getElementById("cockpit-gear-txt");
+    if (dGr) dGr.textContent = "G" + GEAR_SPECS[String(state.gear)].label;
   }
 
   if (state.started) {

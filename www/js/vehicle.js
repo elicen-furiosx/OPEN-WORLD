@@ -98,3 +98,20 @@ function loadFormaDefender() {
     carBodyTilt.add(model);
   });
 }
+
+// ----- Built-in Interior Dashboard & Hood Visor (always visible in CAM: INTERIOR) -----
+const interiorDash = new THREE.Group();
+interiorDash.visible = false;
+const dashMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.72, metalness: 0.18 });
+const dashTrimMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.55 });
+const dashMain = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.28, 0.42), dashMat);
+dashMain.position.set(0, 1.06, -0.88);
+interiorDash.add(dashMain);
+const dashTopTrim = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.03, 0.08), dashTrimMat);
+dashTopTrim.position.set(0, 1.20, -0.72);
+interiorDash.add(dashTopTrim);
+const hoodPlate = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.06, 1.15), new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.35, metalness: 0.6 }));
+hoodPlate.position.set(0, 1.01, -1.62);
+hoodPlate.rotation.x = 0.06;
+interiorDash.add(hoodPlate);
+carBodyTilt.add(interiorDash);

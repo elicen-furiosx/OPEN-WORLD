@@ -60,11 +60,11 @@ function loadExternalCarAndProps() {
     baseTree.scale.setScalar(tScale);
     baseTree.position.y -= tb.min.y * tScale;
     baseTree.traverse((c) => { if (c.isMesh) { c.castShadow = false; c.receiveShadow = true; } });
-    for (let i = 0; i < 8; i++) {
+    for (let i = 0; i < 36; i++) {
       const clone = baseTree.clone(true);
       const side = i % 2 === 0 ? -1 : 1;
-      const tx = 20 + (i * 18.0) + (Math.random() - 0.5) * 3;
-      const tz = side * (14.5 + Math.random() * 7.5);
+      const tx = -45 + (i * 10.5) + (Math.random() - 0.5) * 4;
+      const tz = side * (11.5 + Math.random() * 14.0);
       clone.position.set(tx, getTerrainHeight(tx, tz) - 0.15, tz);
       clone.rotation.y = Math.random() * Math.PI * 2;
       const s = 0.8 + Math.random() * 0.55;
@@ -82,11 +82,11 @@ function loadExternalCarAndProps() {
     const gScale = 0.9 / Math.max(gs.y, 0.001);
     gBase.scale.setScalar(gScale);
     gBase.position.y -= gb.min.y * gScale;
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 42; i++) {
       const cl = gBase.clone(true);
       const side = i % 2 === 0 ? -1 : 1;
-      const gx = 10 + i * 2.6 + (Math.random() - 0.5) * 1.4;
-      const gz = side * (4.1 + Math.random() * 2.4);
+      const gx = -30 + i * 8.2 + (Math.random() - 0.5) * 2.0;
+      const gz = side * (6.1 + Math.random() * 3.8);
       cl.position.set(gx, getTerrainHeight(gx, gz) - 0.05, gz);
       cl.rotation.y = Math.random() * Math.PI * 2;
       cl.scale.multiplyScalar(0.8 + Math.random() * 0.7);

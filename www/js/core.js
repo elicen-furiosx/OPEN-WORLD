@@ -11,9 +11,9 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.96;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x6e5462, 0.0046);
+scene.fog = new THREE.FogExp2(0x6e5462, 0.0032);
 
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 360);
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.2, 520);
 
 
 const imgTexLoader = new THREE.TextureLoader();
