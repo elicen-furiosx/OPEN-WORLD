@@ -25,7 +25,14 @@ function animate() {
     wheelEl.style.transform = `rotate(${state.wheelAngleDeg}deg)`;
   }
 
-  if (state.started) {
+  if (state.started && state.onFoot) {
+    const moveDir = (gasOn ? 1 : 0) - (brakeOn ? 1 : 0);
+    state.footHeading -= state.steerInput * 2.2 * dt;
+    const walkSpd = 6.2;
+    state.footX -= Math.sin(state.footHeading) * moveDir * walkSpd * dt;
+    state.footZ -= Math.cos(state.footHeading) * moveDir * walkSpd * dt;
+    state.speed = 0;
+  } else if (state.started) {
     const spec = GEAR_SPECS[String(state.gear)], maxMs = spec.maxKmh / 3.6;
     if (gasOn && state.gear !== 0) {
       const dir = state.gear > 0 ? 1 : -1;
@@ -53,8 +60,11 @@ function animate() {
       if (d2 < mr*mr && d2 > 0.001) {
         const d = Math.sqrt(d2), push = mr - d;
         state.x += (dx/d)*push; state.z += (dz/d)*push;
-        if (Math.abs(state.speed) > 3.5) spawnSparkBurst(state.x, getTerrainHeight(state.x, state.z), state.z);
-        state.speed *= -0.25; state.suspBounce = 0.25;
+        if (Math.abs(state.speed) > 2.2) {
+          spawnSparkBurst(state.x, getTerrainHeight(state.x, state.z), state.z);
+          state.shake = Math.min(0.45, Math.abs(state.speed) * 0.03);
+        }
+        state.speed *= -0.28; state.suspBounce = 0.32;
       }
     }
 
@@ -151,15 +161,31 @@ function animate() {
   for (let i = 0; i < animMixers.length; i++) animMixers[i].update(dt);
   for (let i = 0; i < walkers.length; i++) {
     const w = walkers[i];
-    if (w.type === "walk") {
-      w.obj.position.x += w.dir * w.speed * dt;
-      if (w.obj.position.x > w.x1) { w.obj.position.x = w.x1; w.dir = -1; }
-      if (w.obj.position.x < w.x0) { w.obj.position.x = w.x0; w.dir = 1; }
-      const bob = Math.abs(Math.sin(t * 7.2 + w.phase)) * 0.08;
-      w.obj.position.y = getTerrainHeight(w.obj.position.x, w.z0) - 0.02 + bob;
-      const targetRot = w.dir > 0 ? w.rotOffset : -w.rotOffset;
-      w.obj.rotation.y += (targetRot - w.obj.rotation.y) * Math.min(1, dt * 6);
-      w.obj.rotation.z = Math.sin(t * 7.2 + w.phase) * 0.04;
+    if (w.type === "npc") {
+      const pxRef = state.onFoot ? state.footX : state.x;
+      const pzRef = state.onFoot ? state.footZ : state.z;
+      const distP = Math.hypot(w.obj.position.x - pxRef, w.obj.position.z - pzRef);
+      if (distP < 12.0) {
+        // Greet / hand-wave bounce toward player when close!
+        const faceAng = Math.atan2(pxRef - w.obj.position.x, pzRef - w.obj.position.z);
+        w.obj.rotation.y += (faceAng - w.obj.rotation.y) * Math.min(1, dt * 5);
+        w.obj.position.y = getTerrainHeight(w.obj.position.x, w.obj.position.z) - 0.02 + Math.abs(Math.sin(t * 5.0 + w.phase)) * 0.05;
+        w.obj.rotation.z = Math.sin(t * 8.0 + w.phase) * 0.09; // friendly wave tilt
+      } else {
+        // Alternate between steady walking and jogging/running patrol
+        const isRunning = Math.sin(t * 0.45 + w.phase) > 0.35;
+        const curSpd = isRunning ? w.runSpeed : w.speed;
+        const bobFreq = isRunning ? 11.5 : 7.0;
+        const bobAmp = isRunning ? 0.13 : 0.07;
+        w.obj.position.x += w.dir * curSpd * dt;
+        if (w.obj.position.x > w.x1) { w.obj.position.x = w.x1; w.dir = -1; }
+        if (w.obj.position.x < w.x0) { w.obj.position.x = w.x0; w.dir = 1; }
+        w.obj.position.y = getTerrainHeight(w.obj.position.x, w.z0) - 0.02 + Math.abs(Math.sin(t * bobFreq + w.phase)) * bobAmp;
+        const targetRot = w.dir > 0 ? w.rotOffset : -w.rotOffset;
+        w.obj.rotation.y += (targetRot - w.obj.rotation.y) * Math.min(1, dt * 6);
+        w.obj.rotation.z = Math.sin(t * bobFreq + w.phase) * 0.045;
+      }
+      if (w.obstacle) { w.obstacle.x = w.obj.position.x; w.obstacle.z = w.obj.position.z; }
     } else if (w.type === "idle") {
       w.obj.position.y = w.baseY + Math.sin(t * 2.2 + w.phase) * 0.04;
       w.obj.rotation.y = w.rot0 + Math.sin(t * 0.65 + w.phase) * 0.16;
@@ -168,11 +194,36 @@ function animate() {
     }
   }
 
+  // Dynamic Multi-Biome Weather Zones (Sunset Highway / Pine Gravel / Alpine Snow / Night Rain Forest)
+  const wx = state.onFoot ? state.footX : state.x;
+  let targetFogCol = 0x6e5462, targetFogDen = 0.0032, targetSunInt = 1.15, targetHemiInt = 0.62, bName = "SUNSET HIGHWAY • 4X4";
+  if (wx >= 360) {
+    targetFogCol = 0x162038; targetFogDen = 0.0068; targetSunInt = 0.35; targetHemiInt = 0.42; bName = "NIGHT RAIN FOREST";
+  } else if (wx >= 240) {
+    targetFogCol = 0xcad8e8; targetFogDen = 0.0052; targetSunInt = 0.95; targetHemiInt = 0.78; bName = "ALPINE SNOW PASS";
+  } else if (wx >= 120) {
+    targetFogCol = 0x5c6a5e; targetFogDen = 0.0044; targetSunInt = 0.90; targetHemiInt = 0.68; bName = "PINE GRAVEL TRAIL";
+  }
+  scene.fog.color.lerp(new THREE.Color(targetFogCol), dt * 0.9);
+  scene.fog.density += (targetFogDen - scene.fog.density) * dt * 0.9;
+  sunLight.intensity += (targetSunInt - sunLight.intensity) * dt * 0.9;
+  if (typeof hemiLight !== "undefined") hemiLight.intensity += (targetHemiInt - hemiLight.intensity) * dt * 0.9;
+  const bEl = document.getElementById("biome-text");
+  if (bEl && bEl.textContent !== bName) bEl.textContent = bName;
+
+  state.shake = Math.max(0, (state.shake || 0) - dt * 1.4);
+  const shX = (Math.random() - 0.5) * state.shake;
+  const shY = (Math.random() - 0.5) * state.shake;
+
   sunLight.position.set(state.x + 100, hC + 82, state.z - 50);
   sunLight.target.position.set(state.x, hC, state.z);
   sunLight.target.updateMatrixWorld();
 
-  if (!state.started) {
+  if (state.started && state.onFoot) {
+    const fy = getTerrainHeight(state.footX, state.footZ) + 1.65;
+    camera.position.set(state.footX + shX, fy + shY, state.footZ);
+    camera.lookAt(state.footX - Math.sin(state.footHeading) * 14, fy - 0.15, state.footZ - Math.cos(state.footHeading) * 14);
+  } else if (!state.started) {
     // Hero rear 3/4 view matching 1000196332.png right on the lush jungle dirt trail!
     camera.position.set(state.x - fwdX * 5.2 + rgtX * 1.0, hC + 2.05, state.z - fwdZ * 5.2 + rgtZ * 1.0);
     camera.lookAt(state.x + fwdX * 1.5, hC + 1.35, state.z + fwdZ * 1.5);
@@ -188,19 +239,20 @@ function animate() {
     camera.position.set(state.x + fwdX * 0.28 - rgtX * 0.32, hC + 1.48, state.z + fwdZ * 0.28 - rgtZ * 0.32);
     camera.lookAt(state.x + fwdX * 20, hC + 1.26 + pitch * 7, state.z + fwdZ * 20);
   } else if (state.camMode === 2) {
-    // Left Front Tire Cam
-    camera.position.set(state.x - fwdX * 0.55 - rgtX * 2.15, hC + 0.72, state.z - fwdZ * 0.55 - rgtZ * 2.15);
-    camera.lookAt(state.x + fwdX * 2.6 - rgtX * 0.85, hC + 0.52, state.z + fwdZ * 2.6 - rgtZ * 0.85);
+    // Left Front Tire & Side Body Cam (angled INWARD squarely at wheel + SUV!)
+    camera.position.set(state.x + fwdX * 1.4 - rgtX * 3.15, hC + 0.92, state.z + fwdZ * 1.4 - rgtZ * 3.15);
+    camera.lookAt(state.x + fwdX * 0.75 - rgtX * 0.25, hC + 0.78, state.z + fwdZ * 0.75 - rgtZ * 0.25);
   } else {
-    // Right Front Tire Cam
-    camera.position.set(state.x - fwdX * 0.55 + rgtX * 2.15, hC + 0.72, state.z - fwdZ * 0.55 + rgtZ * 2.15);
-    camera.lookAt(state.x + fwdX * 2.6 + rgtX * 0.85, hC + 0.52, state.z + fwdZ * 2.6 + rgtZ * 0.85);
+    // Right Front Tire & Side Body Cam (angled INWARD squarely at wheel + SUV!)
+    camera.position.set(state.x + fwdX * 1.4 + rgtX * 3.15, hC + 0.92, state.z + fwdZ * 1.4 + rgtZ * 3.15);
+    camera.lookAt(state.x + fwdX * 0.75 + rgtX * 0.25, hC + 0.78, state.z + fwdZ * 0.75 + rgtZ * 0.25);
   }
 
-  const isInterior = state.started && state.camMode === 1;
+  const isInterior = state.started && !state.onFoot && state.camMode === 1;
   for (let i = 0; i < headlightBeams.length; i++) {
-    headlightBeams[i].visible = lightsOn && !isInterior;
+    headlightBeams[i].visible = false;
   }
+  if (typeof headlightGlow !== "undefined") headlightGlow.visible = lightsOn;
   const cockpitEl = document.getElementById("cockpit-overlay");
   if (cockpitEl) cockpitEl.classList.toggle("hidden", !isInterior);
   // Hide crude 3D box dash when sleek transparent cockpit overlay is active

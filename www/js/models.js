@@ -60,14 +60,16 @@ function loadExternalCarAndProps() {
     baseTree.scale.setScalar(tScale);
     baseTree.position.y -= tb.min.y * tScale;
     baseTree.traverse((c) => { if (c.isMesh) { c.castShadow = false; c.receiveShadow = true; } });
-    for (let i = 0; i < 36; i++) {
+    // Use ONLY real downloaded tree.glb (no cartoon cone trees!)
+    for (let i = 0; i < 68; i++) {
       const clone = baseTree.clone(true);
       const side = i % 2 === 0 ? -1 : 1;
-      const tx = -45 + (i * 10.5) + (Math.random() - 0.5) * 4;
-      const tz = side * (11.5 + Math.random() * 14.0);
+      const band = Math.floor(i / 2) % 3;
+      const tx = -60 + (Math.floor(i / 2) * 15.5) + (Math.random() - 0.5) * 5;
+      const tz = side * (10.8 + band * 14.0 + Math.random() * 8.0);
       clone.position.set(tx, getTerrainHeight(tx, tz) - 0.15, tz);
       clone.rotation.y = Math.random() * Math.PI * 2;
-      const s = 0.8 + Math.random() * 0.55;
+      const s = 0.85 + Math.random() * 0.65;
       clone.scale.multiplyScalar(s);
       scene.add(clone);
     }
@@ -103,6 +105,7 @@ function loadExternalCarAndProps() {
     camp.position.set(cx, getTerrainHeight(cx, cz) - 0.1, cz);
     camp.rotation.y = -0.45;
     scene.add(camp);
+    obstacles.push({ x: cx, z: cz, r: 4.5, label: "CAMP" });
     console.log("Loaded real models/camp.glb!");
   }, undefined, () => {});
 
@@ -113,6 +116,7 @@ function loadExternalCarAndProps() {
     house.position.set(hx, getTerrainHeight(hx, hz) - 0.1, hz);
     house.rotation.y = 0.35;
     scene.add(house);
+    obstacles.push({ x: hx, z: hz, r: 6.2, label: "CABIN" });
     console.log("Loaded real models/house.glb!");
   }, undefined, () => {});
 
@@ -131,12 +135,23 @@ function loadExternalCarAndProps() {
         mx.clipAction(gltf.animations[0]).play();
         animMixers.push(mx);
       }
-      walkers.push({ obj: d, type: "idle", x0: dx, z0: dz, baseY, rot0: rot, phase: idx * 2.1, speed: 0.9 });
+      const ob = { x: dx, z: dz, r: 1.0, label: "DEER" };
+      obstacles.push(ob);
+      walkers.push({ obj: d, type: "idle", x0: dx, z0: dz, baseY, rot0: rot, phase: idx * 2.1, speed: 0.9, obstacle: ob });
     });
     console.log("Loaded real models/deer.glb!");
   }, undefined, () => {});
 
-  // bridge.glb disabled so road stays completely open and unobstructed
+  // 6. Real river bridge placed off-road as scenic river-crossing landmark (models/bridge.glb)
+  gltfLoader.load("models/bridge.glb", (gltf) => {
+    const br = gltf.scene;
+    normalizeModel(br, 26.0);
+    const bx = 112, bz = -34.0;
+    br.position.set(bx, getTerrainHeight(bx, bz) - 0.1, bz);
+    br.rotation.y = 0.2;
+    scene.add(br);
+    console.log("Loaded real models/bridge.glb off-road!");
+  }, undefined, () => {});
 
   // 7. Real forest boulders (models/boulder.glb) — hides fallback polygon boulders automatically!
   gltfLoader.load("models/boulder.glb", (gltf) => {
@@ -184,7 +199,9 @@ function loadExternalCarAndProps() {
       mx.clipAction(gltf.animations[0]).play();
       animMixers.push(mx);
     }
-    walkers.push({ obj: guy, type: "walk", x0: 36, x1: 68, z0: 6.8, dir: 1, speed: 1.45, phase: 0.0, rotOffset: Math.PI / 2 });
+    const ob = { x: gx, z: gz, r: 0.85, label: "EXPLORER" };
+    obstacles.push(ob);
+    walkers.push({ obj: guy, type: "npc", x0: 34, x1: 72, z0: 6.8, dir: 1, speed: 1.55, runSpeed: 3.1, phase: 0.0, rotOffset: Math.PI / 2, obstacle: ob });
     console.log("Loaded & animated real models/guy.glb!");
   }, undefined, () => {});
 
@@ -200,7 +217,9 @@ function loadExternalCarAndProps() {
       mx.clipAction(gltf.animations[0]).play();
       animMixers.push(mx);
     }
-    walkers.push({ obj: girl, type: "walk", x0: 38, x1: 72, z0: -6.8, dir: -1, speed: 1.35, phase: 1.7, rotOffset: Math.PI / 2 });
+    const ob = { x: gx, z: gz, r: 0.85, label: "COMPANION" };
+    obstacles.push(ob);
+    walkers.push({ obj: girl, type: "npc", x0: 36, x1: 74, z0: -6.8, dir: -1, speed: 1.45, runSpeed: 2.95, phase: 1.7, rotOffset: Math.PI / 2, obstacle: ob });
     console.log("Loaded & animated real models/girl.glb!");
   }, undefined, () => {});
 
@@ -233,6 +252,7 @@ function loadExternalCarAndProps() {
     m725.position.set(mx, getTerrainHeight(mx, mz) - 0.05, mz);
     m725.rotation.y = 0.4;
     scene.add(m725);
+    obstacles.push({ x: mx, z: mz, r: 2.8, label: "M725" });
     console.log("Loaded real models/m725.glb!");
   }, undefined, () => {});
 
@@ -244,6 +264,7 @@ function loadExternalCarAndProps() {
     viper.position.set(vx, getTerrainHeight(vx, vz) - 0.05, vz);
     viper.rotation.y = -2.6;
     scene.add(viper);
+    obstacles.push({ x: vx, z: vz, r: 2.4, label: "VIPER" });
     console.log("Loaded real models/viper.glb!");
   }, undefined, () => {});
 
@@ -255,6 +276,7 @@ function loadExternalCarAndProps() {
     f1.position.set(fx, getTerrainHeight(fx, fz) - 0.05, fz);
     f1.rotation.y = 1.1;
     scene.add(f1);
+    obstacles.push({ x: fx, z: fz, r: 2.3, label: "F1" });
     console.log("Loaded real models/f1.glb!");
   }, undefined, () => {});
 
@@ -385,6 +407,31 @@ function loadExternalCarAndProps() {
     scene.add(ur);
   }, undefined, () => {});
 
-  // skybox_basic.glb intentionally skipped so golden-hour HDR sunset sky stays visible
+  // 25. High-altitude distant cloud accent (models/cloud.glb) — kept high so sky stays open
+  gltfLoader.load("models/cloud.glb", (gltf) => {
+    const cl = gltf.scene;
+    normalizeModel(cl, 48.0);
+    cl.position.set(160, 72, -120);
+    scene.add(cl);
+  }, undefined, () => {});
+
+  // 26. Second parked M725 outpost unit (models/m725_dup.glb) — if present
+  gltfLoader.load("models/m725_dup.glb", (gltf) => {
+    const m2 = gltf.scene;
+    normalizeModel(m2, 5.4);
+    const mx = 265, mz = -12.5;
+    m2.position.set(mx, getTerrainHeight(mx, mz) - 0.05, mz);
+    m2.rotation.y = -0.35;
+    scene.add(m2);
+    obstacles.push({ x: mx, z: mz, r: 2.8, label: "M725-2" });
+  }, undefined, () => {});
+
+  // 27. Optional skybox_basic.glb scaled far outside our dome so HDR sunset stays crisp
+  gltfLoader.load("models/skybox_basic.glb", (gltf) => {
+    const sb = gltf.scene;
+    sb.scale.setScalar(0.01);
+    sb.visible = false;
+    scene.add(sb);
+  }, undefined, () => {});
 }
 

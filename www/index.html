@@ -18,7 +18,7 @@
     <div class="vignette"></div>
 
     <div id="rotate-hint">
-      <div class="icon">📱</div>
+      <div class="icon"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#f8fafc" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="18" r="1"/></svg></div>
       <p>Rotate Phone to Landscape for Full-Screen 4×4 Driving</p>
     </div>
 
@@ -187,14 +187,25 @@
         <div id="zone-label">FOREST TRAIL</div>
       </div>
 
-      <div id="top-banner">⛰ FOREST TRAIL • 4X4 READY</div>
+      <div id="top-banner">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 19l6-11 4 6 3-4 5 9z"/></svg>
+        <span id="biome-text">SUNSET HIGHWAY • 4X4</span>
+      </div>
 
       <div class="top-right">
         <div class="coin-pill"><span class="coin-dot"></span><span id="coin-count">0</span></div>
-        <button class="hud-pill-btn" id="cam-btn" title="Camera">🎥 CAM: CHASE</button>
-        <button class="hud-pill-btn lights-on" id="lights-btn" title="Lights">☀ LIGHTS: ON</button>
-        <button class="icon-btn" id="audio-btn" title="Audio">🔊</button>
-        <button class="icon-btn" id="fs-btn" title="Fullscreen">⛶</button>
+        <button class="hud-pill-btn" id="foot-btn" title="Exit or Enter Vehicle">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          <span id="foot-label">EXIT</span>
+        </button>
+        <button class="hud-pill-btn" id="cam-btn" title="Camera">CAM: CHASE</button>
+        <button class="hud-pill-btn lights-on" id="lights-btn" title="Lights">LIGHTS: ON</button>
+        <button class="icon-btn" id="audio-btn" title="Audio">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+        </button>
+        <button class="icon-btn" id="fs-btn" title="Fullscreen">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+        </button>
       </div>
 
       <div class="controls-left">

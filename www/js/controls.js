@@ -15,7 +15,7 @@ const state = {
   x: 42, z: 0, heading: -Math.PI / 2,
   speed: 0, steerInput: 0, wheelAngleDeg: 0,
   gear: 1, gas: false, brake: false,
-  coins: 0, camMode: 0, suspBounce: 0, dustTimer: 0
+  coins: 0, camMode: 0, suspBounce: 0, dustTimer: 0, onFoot: false, footX: 42, footZ: 3.4, footHeading: -Math.PI / 2, shake: 0
 };
 
 const gearBtns = Array.from(document.querySelectorAll(".gear-btn"));
@@ -39,7 +39,8 @@ window.addEventListener("keydown", (e) => {
   keys[e.code] = true;
   if (e.code === "KeyE" && state.gear < 4) setGear(state.gear + 1);
   if (e.code === "KeyQ" && state.gear > -1) setGear(state.gear - 1);
-  if (e.code === "KeyC") { state.camMode = (state.camMode + 1) % 4; camBtnEl.textContent = "🎥 CAM: " + CAM_LABELS[state.camMode]; }
+  if (e.code === "KeyC") { state.camMode = (state.camMode + 1) % 4; camBtnEl.textContent = "CAM: " + CAM_LABELS[state.camMode]; }
+  if (e.code === "KeyF") toggleOnFoot();
 });
 window.addEventListener("keyup", (e) => { keys[e.code] = false; });
 
@@ -77,17 +78,34 @@ const CAM_LABELS = ["CHASE", "INTERIOR", "L TIRE", "R TIRE"];
 const camBtnEl = document.getElementById("cam-btn");
 camBtnEl.addEventListener("click", () => {
   state.camMode = (state.camMode + 1) % 4;
-  camBtnEl.textContent = "🎥 CAM: " + CAM_LABELS[state.camMode];
+  camBtnEl.textContent = "CAM: " + CAM_LABELS[state.camMode];
 });
+const footLabelEl = document.getElementById("foot-label");
+function toggleOnFoot() {
+  if (!state.started) return;
+  state.onFoot = !state.onFoot;
+  if (state.onFoot) {
+    state.speed = 0;
+    state.footX = state.x + Math.cos(state.heading) * 2.4;
+    state.footZ = state.z - Math.sin(state.heading) * 2.4;
+    state.footHeading = state.heading;
+    footLabelEl.textContent = "ENTER CAR";
+  } else {
+    state.x = state.footX; state.z = state.footZ; state.heading = state.footHeading;
+    footLabelEl.textContent = "EXIT";
+  }
+}
+document.getElementById("foot-btn").addEventListener("click", toggleOnFoot);
+
 const lightsBtnEl = document.getElementById("lights-btn");
 lightsBtnEl.addEventListener("click", () => {
   lightsOn = !lightsOn;
-  headlightBeams.forEach((b) => { b.visible = lightsOn; });
-  lightsBtnEl.textContent = lightsOn ? "☀ LIGHTS: ON" : "🌙 LIGHTS: OFF";
+  lightsBtnEl.textContent = lightsOn ? "LIGHTS: ON" : "LIGHTS: OFF";
   lightsBtnEl.classList.toggle("lights-on", lightsOn);
 });
 document.getElementById("audio-btn").addEventListener("click", (e) => {
-  audioMuted = !audioMuted; e.currentTarget.textContent = audioMuted ? "🔇" : "🔊";
+  audioMuted = !audioMuted;
+  e.currentTarget.style.opacity = audioMuted ? "0.45" : "1";
   if (engineGain) engineGain.gain.value = audioMuted ? 0 : 0.04;
 });
 document.getElementById("fs-btn").addEventListener("click", () => {

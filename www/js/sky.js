@@ -56,7 +56,8 @@ function buildHDRSky() {
 buildHDRSky();
 
 // ----- Warm Sunset Highway Lighting (1000196471.png) -----
-scene.add(new THREE.HemisphereLight(0x6b84b5, 0x2a2028, 0.62));
+const hemiLight = new THREE.HemisphereLight(0x6b84b5, 0x2a2028, 0.62);
+scene.add(hemiLight);
 
 const sunLight = new THREE.DirectionalLight(0xffb36b, 1.15);
 sunLight.position.set(110, 88, -50);

@@ -26,7 +26,7 @@ carBodyTilt.add(aoShadow);
 
 // Soft additive headlight beams cutting through the misty jungle
 const beamConeMat = new THREE.MeshBasicMaterial({
-  color: 0xfff5d6, transparent: true, opacity: 0.05,
+  color: 0xfff2cc, transparent: true, opacity: 0.0,
   blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
 });
 const headlightBeams = [];
@@ -38,6 +38,9 @@ let lightsOn = true;
   carBodyTilt.add(cone);
   headlightBeams.push(cone);
 });
+const headlightGlow = new THREE.PointLight(0xffe7b8, 1.35, 28, 1.6);
+headlightGlow.position.set(0, 1.1, -3.2);
+carBodyTilt.add(headlightGlow);
 
 const wheelPivots = { fl: null, fr: null, rl: null, rr: null };
 const tailLightMats = [];
