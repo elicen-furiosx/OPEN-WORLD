@@ -19,7 +19,7 @@ coinSpots.forEach(([cx, cz]) => {
   coins.push({ mesh: m, x: cx, z: cz, taken: false });
 });
 
-// ----- Soft Volumetric Mud / Dust Cloud Billboards (1000196356.jpg!) -----
+// ----- Soft Volumetric Mud / Dust Cloud Billboards -----
 const dustPuffTex = (() => {
   const c = document.createElement("canvas");
   c.width = 128; c.height = 128;
@@ -85,8 +85,7 @@ function spawnSparkBurst(x, y, z) {
 }
 let exhaustTimer = 0;
 
-
-// ----- Light Misty Forest Drizzle (keeps overcast atmosphere alive!) -----
+// ----- Light Misty Forest Drizzle -----
 const RAIN_COUNT = 30;
 const rainGeo = new THREE.BufferGeometry();
 const rainArr = new Float32Array(RAIN_COUNT * 3);
@@ -99,5 +98,3 @@ rainGeo.setAttribute("position", new THREE.BufferAttribute(rainArr, 3));
 const rainMat = new THREE.PointsMaterial({ color: 0xe6eef4, size: 0.11, transparent: true, opacity: 0.42, depthWrite: false });
 const rainPoints = new THREE.Points(rainGeo, rainMat);
 scene.add(rainPoints);
-loadExternalCarAndProps();
-

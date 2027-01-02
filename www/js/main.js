@@ -2,11 +2,14 @@
 // ----- Main Loop -----
 const clock = new THREE.Clock();
 const camPos = new THREE.Vector3(), camTarget = new THREE.Vector3();
+const _tmpFogCol = new THREE.Color();
 const FIXED_DT = 1 / 60;
 let accum = 0;
+let streamTimer = 0;
 
 function animate() {
   requestAnimationFrame(animate);
+  if (webglContextLost) return;
   const rawDt = Math.min(clock.getDelta(), 0.05);
   accum = Math.min(accum + rawDt, FIXED_DT * 3);
   const dt = FIXED_DT;
@@ -157,7 +160,7 @@ function animate() {
   }
   rp.needsUpdate = true;
 
-  // Update GLB embedded animations & procedural walkers (guy, girl, deer, wheel)
+  // Update GLB embedded animations & procedural walkers (guy, girl, deer)
   for (let i = 0; i < animMixers.length; i++) animMixers[i].update(dt);
   for (let i = 0; i < walkers.length; i++) {
     const w = walkers[i];
@@ -166,13 +169,11 @@ function animate() {
       const pzRef = state.onFoot ? state.footZ : state.z;
       const distP = Math.hypot(w.obj.position.x - pxRef, w.obj.position.z - pzRef);
       if (distP < 12.0) {
-        // Greet / hand-wave bounce toward player when close!
         const faceAng = Math.atan2(pxRef - w.obj.position.x, pzRef - w.obj.position.z);
         w.obj.rotation.y += (faceAng - w.obj.rotation.y) * Math.min(1, dt * 5);
         w.obj.position.y = getTerrainHeight(w.obj.position.x, w.obj.position.z) - 0.02 + Math.abs(Math.sin(t * 5.0 + w.phase)) * 0.05;
-        w.obj.rotation.z = Math.sin(t * 8.0 + w.phase) * 0.09; // friendly wave tilt
+        w.obj.rotation.z = Math.sin(t * 8.0 + w.phase) * 0.09;
       } else {
-        // Alternate between steady walking and jogging/running patrol
         const isRunning = Math.sin(t * 0.45 + w.phase) > 0.35;
         const curSpd = isRunning ? w.runSpeed : w.speed;
         const bobFreq = isRunning ? 11.5 : 7.0;
@@ -196,6 +197,7 @@ function animate() {
 
   // Dynamic Multi-Biome Weather Zones (Sunset Highway / Pine Gravel / Alpine Snow / Night Rain Forest)
   const wx = state.onFoot ? state.footX : state.x;
+  const wz = state.onFoot ? state.footZ : state.z;
   let targetFogCol = 0x6e5462, targetFogDen = 0.0032, targetSunInt = 1.15, targetHemiInt = 0.62, bName = "SUNSET HIGHWAY • 4X4";
   if (wx >= 360) {
     targetFogCol = 0x162038; targetFogDen = 0.0068; targetSunInt = 0.35; targetHemiInt = 0.42; bName = "NIGHT RAIN FOREST";
@@ -204,12 +206,20 @@ function animate() {
   } else if (wx >= 120) {
     targetFogCol = 0x5c6a5e; targetFogDen = 0.0044; targetSunInt = 0.90; targetHemiInt = 0.68; bName = "PINE GRAVEL TRAIL";
   }
-  scene.fog.color.lerp(new THREE.Color(targetFogCol), dt * 0.9);
+  _tmpFogCol.setHex(targetFogCol);
+  scene.fog.color.lerp(_tmpFogCol, dt * 0.9);
   scene.fog.density += (targetFogDen - scene.fog.density) * dt * 0.9;
   sunLight.intensity += (targetSunInt - sunLight.intensity) * dt * 0.9;
   if (typeof hemiLight !== "undefined") hemiLight.intensity += (targetHemiInt - hemiLight.intensity) * dt * 0.9;
   const bEl = document.getElementById("biome-text");
   if (bEl && bEl.textContent !== bName) bEl.textContent = bName;
+
+  // Distance-based streaming for heavy far-zone GLBs (checked every 0.5s)
+  streamTimer += dt;
+  if (streamTimer >= 0.5) {
+    streamTimer = 0;
+    updateModelStreaming(wx, wz);
+  }
 
   state.shake = Math.max(0, (state.shake || 0) - dt * 1.4);
   const shX = (Math.random() - 0.5) * state.shake;
@@ -224,26 +234,25 @@ function animate() {
     camera.position.set(state.footX + shX, fy + shY, state.footZ);
     camera.lookAt(state.footX - Math.sin(state.footHeading) * 14, fy - 0.15, state.footZ - Math.cos(state.footHeading) * 14);
   } else if (!state.started) {
-    // Hero rear 3/4 view matching 1000196332.png right on the lush jungle dirt trail!
     camera.position.set(state.x - fwdX * 5.2 + rgtX * 1.0, hC + 2.05, state.z - fwdZ * 5.2 + rgtZ * 1.0);
     camera.lookAt(state.x + fwdX * 1.5, hC + 1.35, state.z + fwdZ * 1.5);
   } else if (state.camMode === 0) {
-    // Bold Close Square Rear Chase matching 1000196484.jpg
+    // Bold Close Square Rear Chase
     const dist = 3.95 + Math.min(0.55, Math.abs(state.speed) * 0.012);
     camPos.set(state.x - fwdX * dist, hC + 1.62 + Math.max(0, pitch * 1.2), state.z - fwdZ * dist);
     camera.position.lerp(camPos, Math.min(1, dt * 9.0));
     camTarget.set(state.x + fwdX * 4.5, hC + 1.18, state.z + fwdZ * 4.5);
     camera.lookAt(camTarget);
   } else if (state.camMode === 1) {
-    // Interior / Driver Cockpit view with real downloaded wheel & gear shifter
+    // Interior / Driver Cockpit view
     camera.position.set(state.x + fwdX * 0.28 - rgtX * 0.32, hC + 1.48, state.z + fwdZ * 0.28 - rgtZ * 0.32);
     camera.lookAt(state.x + fwdX * 20, hC + 1.26 + pitch * 7, state.z + fwdZ * 20);
   } else if (state.camMode === 2) {
-    // Left Front Tire & Side Body Cam (angled INWARD squarely at wheel + SUV!)
+    // Left Front Tire & Side Body Cam
     camera.position.set(state.x + fwdX * 1.4 - rgtX * 3.15, hC + 0.92, state.z + fwdZ * 1.4 - rgtZ * 3.15);
     camera.lookAt(state.x + fwdX * 0.75 - rgtX * 0.25, hC + 0.78, state.z + fwdZ * 0.75 - rgtZ * 0.25);
   } else {
-    // Right Front Tire & Side Body Cam (angled INWARD squarely at wheel + SUV!)
+    // Right Front Tire & Side Body Cam
     camera.position.set(state.x + fwdX * 1.4 + rgtX * 3.15, hC + 0.92, state.z + fwdZ * 1.4 + rgtZ * 3.15);
     camera.lookAt(state.x + fwdX * 0.75 + rgtX * 0.25, hC + 0.78, state.z + fwdZ * 0.75 + rgtZ * 0.25);
   }
@@ -255,7 +264,6 @@ function animate() {
   if (typeof headlightGlow !== "undefined") headlightGlow.visible = lightsOn;
   const cockpitEl = document.getElementById("cockpit-overlay");
   if (cockpitEl) cockpitEl.classList.toggle("hidden", !isInterior);
-  // Hide crude 3D box dash when sleek transparent cockpit overlay is active
   if (typeof interiorDash !== "undefined") interiorDash.visible = false;
   if (cockpitWheelMesh) cockpitWheelMesh.visible = false;
   if (cockpitGearMesh) cockpitGearMesh.visible = false;
@@ -280,10 +288,15 @@ function animate() {
   }
   renderer.render(scene, camera);
 }
+
+// Start sequential GLB loading ONLY AFTER all scripts are loaded!
+loadExternalCarAndProps();
 animate();
 
-window.addEventListener("resize", () => {
+function handleViewportResize() {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-});
+}
+window.addEventListener("resize", handleViewportResize);
+window.addEventListener("orientationchange", () => setTimeout(handleViewportResize, 180));
