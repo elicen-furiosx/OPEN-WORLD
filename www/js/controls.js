@@ -1,3 +1,10 @@
+
+const VEHICLE_FLEET = [
+  { id: "jeep",  label: "JEEP",  url: "models/car.glb",   length: 4.9, speedMult: 1.00, accelMult: 1.00, pitchBase: 42 },
+  { id: "m725",  label: "M725",  url: "models/m725.glb",  length: 5.4, speedMult: 0.86, accelMult: 0.92, pitchBase: 34 },
+  { id: "viper", label: "VIPER", url: "models/viper.glb", length: 4.7, speedMult: 1.42, accelMult: 1.45, pitchBase: 56 },
+  { id: "f1",    label: "F1",    url: "models/f1.glb",    length: 5.0, speedMult: 1.68, accelMult: 1.75, pitchBase: 74 }
+];
 // APEX OVERLAND 4x4 — Vehicle State, Steering, Pedals, Gears & Buttons
 // ----- Vehicle State & Controls -----
 const GEAR_SPECS = {
@@ -15,7 +22,7 @@ const state = {
   x: 42, z: 0, heading: -Math.PI / 2,
   speed: 0, steerInput: 0, wheelAngleDeg: 0,
   gear: 1, gas: false, brake: false,
-  coins: 0, camMode: 0, suspBounce: 0, dustTimer: 0, onFoot: false, footX: 42, footZ: 3.4, footHeading: -Math.PI / 2, shake: 0
+  coins: 0, camMode: 0, carIdx: 0, suspBounce: 0, dustTimer: 0, onFoot: false, footX: 42, footZ: 3.4, footHeading: -Math.PI / 2, shake: 0
 };
 
 const gearBtns = Array.from(document.querySelectorAll(".gear-btn"));
@@ -41,6 +48,7 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyQ" && state.gear > -1) setGear(state.gear - 1);
   if (e.code === "KeyC") { state.camMode = (state.camMode + 1) % 4; camBtnEl.textContent = "CAM: " + CAM_LABELS[state.camMode]; }
   if (e.code === "KeyF") toggleOnFoot();
+  if (e.code === "KeyV") cyclePlayerCar();
 });
 window.addEventListener("keyup", (e) => { keys[e.code] = false; });
 
@@ -123,3 +131,12 @@ document.getElementById("play-btn").addEventListener("click", () => {
   screen.orientation?.lock?.("landscape").catch(() => {});
 });
 
+
+const carBtnEl = document.getElementById("car-btn");
+function cyclePlayerCar() {
+  state.carIdx = (state.carIdx + 1) % VEHICLE_FLEET.length;
+  const spec = VEHICLE_FLEET[state.carIdx];
+  if (carBtnEl) carBtnEl.textContent = "CAR: " + spec.label;
+  if (typeof switchPlayerVehicle === "function") switchPlayerVehicle(spec);
+}
+if (carBtnEl) carBtnEl.addEventListener("click", cyclePlayerCar);

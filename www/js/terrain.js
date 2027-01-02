@@ -54,7 +54,7 @@ function getTerrainHeight(x, z) {
   const jBump = fbm(x * 0.05, z * 0.05) * 1.2 * jungle;
   let h = base + ridge + jBump;
 
-  const onEW = Math.abs(z) < 8.5 && x > -120 && x < 410;
+  const onEW = Math.abs(z) < 9.5 && x > -120 && x < 555;
   const onNorth = Math.abs(x - Math.sin(z * 0.035) * 18) < 7.0 && z < 10 && z > -180;
   if (onEW) h *= 0.14;
   else if (onNorth) h *= 0.72;
@@ -93,7 +93,7 @@ for (let i = 0; i < posAttr.count; i++) {
   posAttr.setY(i, vy);
 
   const { city, mtn, jungle } = getZoneWeights(vx, vz);
-  const isRoadEW = Math.abs(vz) < 5.0 && vx > -108 && vx < 375;
+  const isRoadEW = Math.abs(vz) < 5.4 && vx > -112 && vx < 540;
   const isNorth = Math.abs(vx - Math.sin(vz * 0.035) * 18) < 4.2 && vz < 8 && vz > -140;
 
   if (city > 0.55) cTmp.setHex(0x47505c);
@@ -140,12 +140,12 @@ const dirtTex = makeDirtTrailTexture();
 dirtTex.repeat.set(1, 22);
 realRoadTex.repeat.set(1, 56);
 realRoadRoughTex.repeat.set(1, 56);
-const dirtGeo = new THREE.PlaneGeometry(9.4, 440, 8, 96);
+const dirtGeo = new THREE.PlaneGeometry(10.2, 660, 8, 132);
 dirtGeo.rotateX(-Math.PI / 2);
 dirtGeo.rotateY(Math.PI / 2);
 const dPos = dirtGeo.attributes.position;
 for (let i = 0; i < dPos.count; i++) {
-  const wx = dPos.getX(i) + 155;
+  const wx = dPos.getX(i) + 210;
   const wz = dPos.getZ(i);
   dPos.setY(i, getTerrainHeight(wx, wz) + 0.1);
 }
@@ -179,7 +179,7 @@ function makeWetHighwayTex() {
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 36);
+  tex.repeat.set(1, 58);
   tex.encoding = THREE.sRGBEncoding;
   return tex;
 }
@@ -188,7 +188,7 @@ const dirtRoad = new THREE.Mesh(dirtGeo, new THREE.MeshStandardMaterial({
   map: wetHighwayTex, roughness: 0.24, metalness: 0.35,
   envMapIntensity: 1.35
 }));
-dirtRoad.position.x = 155;
+dirtRoad.position.x = 210;
 scene.add(dirtRoad);
 
 // Metallic steel highway guardrails + warm amber reflectors along both shoulders
@@ -215,7 +215,7 @@ const chevTex = (() => {
 const chevMat = new THREE.MeshBasicMaterial({ map: chevTex, side: THREE.DoubleSide });
 const chevGeo = new THREE.PlaneGeometry(0.75, 0.75);
 
-for (let px = -22; px <= 330; px += 22) {
+for (let px = -22; px <= 510; px += 22) {
   [-4.95, 4.95].forEach((pz) => {
     const py = getTerrainHeight(px, pz);
     const pyNext = getTerrainHeight(px + 22, pz);
@@ -225,7 +225,7 @@ for (let px = -22; px <= 330; px += 22) {
     const rf = new THREE.Mesh(postRefGeo, postRefMat);
     rf.position.set(px, py + 0.80, pz);
     scene.add(rf);
-    if (px < 330) {
+    if (px < 510) {
       const bar = new THREE.Mesh(railSegGeo, railMat);
       bar.position.set(px + 11, (py + pyNext) * 0.5 + 0.62, pz);
       bar.rotation.z = Math.atan2(pyNext - py, 22);
@@ -384,14 +384,14 @@ const pineCardMat = new THREE.MeshStandardMaterial({
 });
 const pineCardGeo = new THREE.PlaneGeometry(11.5, 16.5);
 pineCardGeo.translate(0, 7.6, 0);
-const PINE_N = 75;
+const PINE_N = 165;
 const pineA = new THREE.InstancedMesh(pineCardGeo, pineCardMat, PINE_N);
 const pineB = new THREE.InstancedMesh(pineCardGeo, pineCardMat, PINE_N);
 let ti = 0;
 // Dense corridor flanking the muddy trail fading into mist
-for (let px = -14; px < 126 && ti < 42; px += 6.2) {
+for (let px = -40; px < 520 && ti < 110; px += 10.5) {
   [-1, 1].forEach((side) => {
-    if (ti >= 78) return;
+    if (ti >= 110) return;
     const tx = px + (Math.random() - 0.5) * 2.2;
     const tz = side * (7.8 + Math.random() * 6.0);
     const ty = getTerrainHeight(tx, tz);
@@ -410,7 +410,7 @@ for (let i = 0; i < 460 && ti < PINE_N; i++) {
   const tz = (Math.random() - 0.5) * (WORLD_SIZE - 46);
   const { city, hub } = getZoneWeights(tx, tz);
   if (city > 0.25 || hub > 0.45) continue;
-  if (Math.abs(tz) < 7.6 && tx > -100 && tx < 124) continue;
+  if (Math.abs(tz) < 8.5 && tx > -115 && tx < 545) continue;
   if (Math.abs(tx - Math.sin(tz * 0.035) * 18) < 7.2 && tz < 10 && tz > -140) continue;
   const ty = getTerrainHeight(tx, tz);
   if (ty > 17) continue;

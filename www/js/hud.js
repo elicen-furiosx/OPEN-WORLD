@@ -77,6 +77,14 @@ function drawMinimap() {
     mmCtx.arc((c.x / WORLD_SIZE + 0.5) * 106, (c.z / WORLD_SIZE + 0.5) * 106, 2, 0, Math.PI * 2);
     mmCtx.fill();
   }
+  if (typeof MISSIONS !== "undefined" && typeof activeMissionIdx !== "undefined" && MISSIONS[activeMissionIdx]) {
+    const ms = MISSIONS[activeMissionIdx];
+    const mx = (ms.x / WORLD_SIZE + 0.5) * 106, my = (ms.z / WORLD_SIZE + 0.5) * 106;
+    mmCtx.strokeStyle = "#38bdf8"; mmCtx.lineWidth = 2;
+    mmCtx.beginPath(); mmCtx.arc(mx, my, 4.5, 0, Math.PI * 2); mmCtx.stroke();
+    mmCtx.fillStyle = "#fde047";
+    mmCtx.beginPath(); mmCtx.arc(mx, my, 2.4, 0, Math.PI * 2); mmCtx.fill();
+  }
   const px = (state.x / WORLD_SIZE + 0.5) * 106, py = (state.z / WORLD_SIZE + 0.5) * 106;
   mmCtx.save(); mmCtx.translate(px, py); mmCtx.rotate(-state.heading);
   mmCtx.fillStyle = "#ff7a18"; mmCtx.strokeStyle = "#fff"; mmCtx.lineWidth = 1.2;

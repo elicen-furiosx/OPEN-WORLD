@@ -7,6 +7,37 @@ const FIXED_DT = 1 / 60;
 let accum = 0;
 let streamTimer = 0;
 
+// ----- 5-Stage Open-World Mission & 3D Checkpoint Beacon System -----
+const MISSIONS = [
+  { name: "FOREST CABIN",       x: 88,  z: -12, reward: 25 },
+  { name: "RIVER BRIDGE",       x: 118, z: -18, reward: 25 },
+  { name: "VIPER TRAIL PULLOUT",x: 175, z: 2,   reward: 25 },
+  { name: "ALPINE SNOW PASS",   x: 280, z: -6,  reward: 35 },
+  { name: "NIGHT RAIN OUTPOST", x: 375, z: 4,   reward: 50 }
+];
+let activeMissionIdx = 0;
+let missionToastTimer = 0;
+const cpGroup = new THREE.Group();
+const cpRing = new THREE.Mesh(
+  new THREE.TorusGeometry(4.2, 0.24, 10, 32),
+  new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9 })
+);
+cpRing.rotation.x = Math.PI / 2;
+cpRing.position.y = 0.5;
+const cpBeam = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.65, 1.4, 34, 12, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })
+);
+cpBeam.position.y = 17;
+cpGroup.add(cpRing, cpBeam);
+scene.add(cpGroup);
+function syncMissionBeacon() {
+  const ms = MISSIONS[activeMissionIdx % MISSIONS.length];
+  cpGroup.position.set(ms.x, getTerrainHeight(ms.x, ms.z) + 0.1, ms.z);
+}
+syncMissionBeacon();
+
+
 function animate() {
   requestAnimationFrame(animate);
   if (webglContextLost) return;
@@ -36,10 +67,11 @@ function animate() {
     state.footZ -= Math.cos(state.footHeading) * moveDir * walkSpd * dt;
     state.speed = 0;
   } else if (state.started) {
-    const spec = GEAR_SPECS[String(state.gear)], maxMs = spec.maxKmh / 3.6;
+    const vSpec = VEHICLE_FLEET[state.carIdx || 0];
+    const spec = GEAR_SPECS[String(state.gear)], maxMs = (spec.maxKmh * vSpec.speedMult) / 3.6;
     if (gasOn && state.gear !== 0) {
       const dir = state.gear > 0 ? 1 : -1;
-      state.speed += dir * spec.accel * dt;
+      state.speed += dir * spec.accel * vSpec.accelMult * dt;
       if (dir > 0 && state.speed > maxMs) state.speed = maxMs;
       if (dir < 0 && state.speed < -maxMs) state.speed = -maxMs;
     } else {
@@ -105,7 +137,7 @@ function animate() {
     if (engineOsc && engineFilter && !audioMuted) {
       const kmh = Math.abs(state.speed * 3.6);
       const ratio = spec.maxKmh > 0 ? Math.min(1, kmh / spec.maxKmh) : 0;
-      engineOsc.frequency.setTargetAtTime(42 + ratio * 118 + (gasOn ? 18 : 0), audioCtx.currentTime, 0.08);
+      engineOsc.frequency.setTargetAtTime((vSpec.pitchBase || 42) + ratio * 124 + (gasOn ? 18 : 0), audioCtx.currentTime, 0.08);
       engineFilter.frequency.setTargetAtTime(180 + ratio * 460 + (gasOn ? 140 : 0), audioCtx.currentTime, 0.08);
     }
   }
@@ -150,15 +182,46 @@ function animate() {
     }
   }
 
-  // Keep soft misty drizzle centered around vehicle
+  // Dynamic Biome Weather Particles (Light Mist / White Alpine Snow / Heavy Night Rain)
+  const isSnow = (state.onFoot ? state.footX : state.x) >= 240 && (state.onFoot ? state.footX : state.x) < 360;
+  const isNightRain = (state.onFoot ? state.footX : state.x) >= 360;
+  rainMat.color.setHex(isSnow ? 0xffffff : 0xcbe3ff);
+  rainMat.size = isSnow ? 0.24 : (isNightRain ? 0.16 : 0.10);
+  rainMat.opacity = isSnow ? 0.78 : (isNightRain ? 0.72 : 0.34);
+  const fallSpd = isSnow ? 3.2 : (isNightRain ? 21.0 : 11.5);
   rainPoints.position.set(state.x, hC, state.z);
   const rp = rainPoints.geometry.attributes.position;
   for (let i = 0; i < RAIN_COUNT; i++) {
-    let ry = rp.getY(i) - dt * 13.5;
+    let ry = rp.getY(i) - dt * fallSpd;
     if (ry < 0) ry = 14;
     rp.setY(i, ry);
   }
   rp.needsUpdate = true;
+
+  // Update 3D Mission Checkpoint Beacon & Progress
+  cpRing.rotation.z = t * 1.6;
+  cpRing.scale.setScalar(1.0 + Math.sin(t * 3.5) * 0.08);
+  const curMs = MISSIONS[activeMissionIdx % MISSIONS.length];
+  const mDist = Math.hypot((state.onFoot ? state.footX : state.x) - curMs.x, (state.onFoot ? state.footZ : state.z) - curMs.z);
+  const mPill = document.getElementById("mission-pill");
+  if (mPill) mPill.textContent = `MISSION ${(activeMissionIdx % MISSIONS.length) + 1}/${MISSIONS.length} • ${curMs.name} • ${Math.round(mDist)}M`;
+  if (state.started && mDist < 9.5) {
+    state.coins += curMs.reward;
+    const cEl = document.getElementById("coin-count");
+    if (cEl) cEl.textContent = String(state.coins);
+    playChime();
+    const toast = document.getElementById("mission-toast");
+    if (toast) { toast.textContent = `${curMs.name} CLEARED! +${curMs.reward} COINS`; toast.classList.remove("hidden"); missionToastTimer = 2.6; }
+    activeMissionIdx = (activeMissionIdx + 1) % MISSIONS.length;
+    syncMissionBeacon();
+  }
+  if (missionToastTimer > 0) {
+    missionToastTimer -= dt;
+    if (missionToastTimer <= 0) {
+      const toast = document.getElementById("mission-toast");
+      if (toast) toast.classList.add("hidden");
+    }
+  }
 
   // Update GLB embedded animations & procedural walkers (guy, girl, deer)
   for (let i = 0; i < animMixers.length; i++) animMixers[i].update(dt);
@@ -261,13 +324,21 @@ function animate() {
   for (let i = 0; i < headlightBeams.length; i++) {
     headlightBeams[i].visible = false;
   }
-  if (typeof headlightGlow !== "undefined") headlightGlow.visible = lightsOn;
+  if (typeof headlightGlow !== "undefined") { headlightGlow.visible = lightsOn; headlightGlow.intensity = isNightRain ? 3.4 : 1.45; }
+  const hasRealCockpit = Boolean(cockpitWheelMesh || cockpitGearMesh);
   const cockpitEl = document.getElementById("cockpit-overlay");
-  if (cockpitEl) cockpitEl.classList.toggle("hidden", !isInterior);
-  if (typeof interiorDash !== "undefined") interiorDash.visible = false;
-  if (cockpitWheelMesh) cockpitWheelMesh.visible = false;
-  if (cockpitGearMesh) cockpitGearMesh.visible = false;
-  if (isInterior) {
+  // Show real 3D downloaded steering wheel & gear shifter in CAM: INTERIOR (SVG fallback only while loading)
+  if (cockpitEl) cockpitEl.classList.toggle("hidden", !isInterior || hasRealCockpit);
+  if (typeof interiorDash !== "undefined") interiorDash.visible = isInterior && hasRealCockpit;
+  if (cockpitWheelMesh) {
+    cockpitWheelMesh.visible = isInterior;
+    if (isInterior) cockpitWheelMesh.rotation.z = -state.steerInput * 1.45;
+  }
+  if (cockpitGearMesh) {
+    cockpitGearMesh.visible = isInterior;
+    if (isInterior) cockpitGearMesh.rotation.x = -0.25 + state.gear * 0.10;
+  }
+  if (isInterior && !hasRealCockpit) {
     const cwSvg = document.getElementById("cockpit-wheel-svg");
     if (cwSvg) cwSvg.setAttribute("transform", `translate(404, 596) rotate(${state.steerInput * 82})`);
     const shSvg = document.getElementById("cockpit-shifter-svg");

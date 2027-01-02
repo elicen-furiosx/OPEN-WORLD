@@ -1,38 +1,37 @@
-// APEX OVERLAND 4x4 — Golden-Hour Sunset HDRI Sky & Lighting
-// ----- Golden-Hour Sunset Mountain HDRI Sky (1000196471.png) -----
+// APEX OVERLAND 4x4 — Crisp High-Res Golden-Hour Sunset HDRI Sky & Lighting
 function buildHDRSky() {
   const c = document.createElement("canvas");
-  c.width = 512; c.height = 256;
+  c.width = 1024; c.height = 512;
   const ctx = c.getContext("2d");
-  const g = ctx.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0.0, "#1d2652");
-  g.addColorStop(0.22, "#3a3568");
-  g.addColorStop(0.38, "#8c435a");
-  g.addColorStop(0.47, "#e86f2c");
-  g.addColorStop(0.51, "#ffb84d");
-  g.addColorStop(0.56, "#69414a");
-  g.addColorStop(0.72, "#2b2434");
-  g.addColorStop(1.0, "#18141e");
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0.0, "#151d42");
+  g.addColorStop(0.20, "#2f2c5e");
+  g.addColorStop(0.36, "#8a3f5c");
+  g.addColorStop(0.46, "#ec6d2b");
+  g.addColorStop(0.505, "#ffc259");
+  g.addColorStop(0.555, "#6b414c");
+  g.addColorStop(0.72, "#242030");
+  g.addColorStop(1.0, "#14121b");
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillRect(0, 0, 1024, 512);
 
-  // Fiery low sunset sun disc + bloom halo
-  const sx = 258, sy = 122;
-  const sun = ctx.createRadialGradient(sx, sy, 3, sx, sy, 108);
-  sun.addColorStop(0.0, "rgba(255,254,230,1)");
-  sun.addColorStop(0.11, "rgba(255,214,96,0.96)");
-  sun.addColorStop(0.32, "rgba(255,120,38,0.58)");
-  sun.addColorStop(0.68, "rgba(220,72,58,0.18)");
+  // Fiery low sunset sun disc + atmospheric bloom halo
+  const sx = 516, sy = 244;
+  const sun = ctx.createRadialGradient(sx, sy, 6, sx, sy, 220);
+  sun.addColorStop(0.0, "rgba(255,254,235,1)");
+  sun.addColorStop(0.10, "rgba(255,218,108,0.96)");
+  sun.addColorStop(0.30, "rgba(255,124,42,0.58)");
+  sun.addColorStop(0.66, "rgba(218,74,60,0.18)");
   sun.addColorStop(1.0, "rgba(180,50,60,0)");
   ctx.fillStyle = sun;
-  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillRect(0, 0, 1024, 512);
 
-  // Dramatic sunset clouds lit orange from below
-  for (let i = 0; i < 30; i++) {
-    const cx = (i * 83) % 512;
-    const cy = 26 + ((i * 29) % 86);
-    const w = 28 + (i % 5) * 14, h = 5 + (i % 3) * 3.5;
-    ctx.fillStyle = cy > 86 ? "rgba(255,152,72,0.34)" : "rgba(120,92,148,0.32)";
+  // Layered high-res sunset clouds lit warm amber from below
+  for (let i = 0; i < 42; i++) {
+    const cx = (i * 157) % 1024;
+    const cy = 48 + ((i * 53) % 176);
+    const w = 52 + (i % 5) * 28, h = 9 + (i % 3) * 7;
+    ctx.fillStyle = cy > 170 ? "rgba(255,158,76,0.34)" : "rgba(124,96,154,0.30)";
     ctx.beginPath();
     ctx.ellipse(cx, cy, w, h, 0, 0, Math.PI * 2);
     ctx.fill();
@@ -47,7 +46,7 @@ function buildHDRSky() {
   pmrem.dispose();
 
   const skyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(490, 32, 18),
+    new THREE.SphereGeometry(540, 36, 20),
     new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false, depthWrite: false })
   );
   scene.add(skyDome);
@@ -55,23 +54,25 @@ function buildHDRSky() {
 }
 buildHDRSky();
 
-// ----- Warm Sunset Highway Lighting (1000196471.png) -----
-const hemiLight = new THREE.HemisphereLight(0x6b84b5, 0x2a2028, 0.62);
+// ----- Rich 3-Point Sunset Lighting (makes metallic SUV paint & trees pop) -----
+const hemiLight = new THREE.HemisphereLight(0x88a4d8, 0x2d2428, 0.78);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight(0xffb36b, 1.15);
+const sunLight = new THREE.DirectionalLight(0xffbe78, 1.38);
 sunLight.position.set(110, 88, -50);
-sunLight.castShadow = false;
+sunLight.castShadow = true;
 sunLight.shadow.mapSize.width = 1024;
 sunLight.shadow.mapSize.height = 1024;
-sunLight.shadow.camera.near = 15;
-sunLight.shadow.camera.far = 320;
-const sc = 80;
-sunLight.shadow.camera.left = -sc;
-sunLight.shadow.camera.right = sc;
-sunLight.shadow.camera.top = sc;
-sunLight.shadow.camera.bottom = -sc;
-sunLight.shadow.bias = -0.0004;
+sunLight.shadow.camera.near = 10;
+sunLight.shadow.camera.far = 260;
+sunLight.shadow.camera.left = -45;
+sunLight.shadow.camera.right = 45;
+sunLight.shadow.camera.top = 45;
+sunLight.shadow.camera.bottom = -45;
+sunLight.shadow.bias = -0.0005;
 scene.add(sunLight);
 scene.add(sunLight.target);
 
+const rimLight = new THREE.DirectionalLight(0x7aa4e8, 0.55);
+rimLight.position.set(-90, 48, 80);
+scene.add(rimLight);

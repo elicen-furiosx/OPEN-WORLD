@@ -16,6 +16,22 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Optimize GLB 3D Models on Cloud Server (WebP 1024px for 60 FPS)
+        run: |
+          if [ -d www/models ]; then
+            npm install -g @gltf-transform/cli sharp
+            echo "Before optimization:" && du -sh www/models
+            for f in www/models/*.glb; do
+              [ -f "$f" ] || continue
+              tmp="${f}.opt.glb"
+              if gltf-transform optimize "$f" "$tmp" --compress false --texture-compress webp --texture-size 1024; then
+                mv "$tmp" "$f"
+              else
+                rm -f "$tmp"
+              fi
+            done
+            echo "After optimization:" && du -sh www/models
+          fi
       - name: Install Capacitor & create Android project
         run: |
           npm install
